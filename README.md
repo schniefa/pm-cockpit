@@ -13,6 +13,8 @@ Ein Cockpit zur Steuerung von Projekten. Die ganze App steckt in einer einzigen 
 - Offene Punkte, Entscheidungen, Risiken, Issues, Annahmen und Änderungsanträge.
 - Abhängigkeiten zu anderen Projekten mit Puffer und Zusage-Status.
 - Stakeholder, Rollen (RACI), Kommunikation, Veränderung (ADKAR) und Nutzen.
+- Suche über alle Einträge und Aktionen mit Strg+K.
+- Einrichtungshilfe für neue Projekte, heller und dunkler Modus, auch auf dem Smartphone nutzbar.
 - Geführter Wochen-Check und Statusbericht auf einer A4-Seite.
 
 ## Wo die Daten liegen

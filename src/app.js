@@ -32,8 +32,14 @@
 
   const melde = (text, aktion) => {
     const box = h('div', {}, h('span', {}, text), aktion && h('button', { type: 'button', onclick: () => { box.remove(); aktion.tun(); } }, aktion.name));
-    document.getElementById('meldung').append(box);
-    setTimeout(() => box.remove(), aktion ? 12000 : 5000);
+    box.append(h('button', { type: 'button', class: 'zu', 'aria-label': 'Meldung schließen', onclick: () => box.remove() }, '✕'));
+    const ort = document.getElementById('meldung');
+    ort.append(box);
+    // Als Popover liegt die Meldung auch über offenen Dialogen.
+    if (ort.showPopover) { if (ort.matches(':popover-open')) ort.hidePopover(); ort.showPopover(); }
+    // Solange Maus oder Fokus darauf liegt, bleibt sie stehen.
+    const weg = () => { if (box.matches(':hover, :focus-within')) setTimeout(weg, 2000); else box.remove(); };
+    setTimeout(weg, aktion ? 20000 : 7000);
   };
   const lade = (name, inhalt, typ) => {
     const url = URL.createObjectURL(new Blob([inhalt], { type: typ }));
@@ -56,6 +62,7 @@
     try { projekte = E.importiere(text); gesperrt = null; } catch (e) { gesperrt = { text, grund: e.message }; projekte = []; }
   };
   const speichereMeta = () => { try { localStorage.setItem(META, JSON.stringify(meta)); } catch { /* siehe speichere */ } };
+  const speicherText = () => (meta.geaendert ? `Gespeichert um ${new Date(meta.geaendert).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : 'Wird automatisch gespeichert');
   const speichere = () => {
     if (gesperrt) return false;
     try {
@@ -67,6 +74,7 @@
       localStorage.setItem(DATEN, text);
       letzterText = text; speicherFehler = '';
       meta.geaendert = new Date().toISOString(); speichereMeta();
+      const st = document.getElementById('gespeichert'); if (st) st.textContent = speicherText();
       planeDatei();
       return true;
     } catch { speicherFehler = 'Speichern im Browser ist fehlgeschlagen. Sichere deine Arbeit jetzt als Datei.'; return false; }
@@ -148,7 +156,7 @@
 
   const eingabe = (p, feld, e, gesperrtesFeld) => {
     const id = `f-${feld.key}`, v = e[feld.key];
-    const attr = { id, name: feld.key, disabled: gesperrtesFeld };
+    const attr = { id, name: feld.key, disabled: gesperrtesFeld, 'aria-required': feld.pflicht ? 'true' : null };
     let el;
     if (feld.art === 'ja') return h('div', { class: 'eingabe ja', 'data-feld': feld.key }, h('label', {}, h('input', { ...attr, type: 'checkbox', checked: v }), feld.label));
     if (feld.art === 'lang') el = h('textarea', { ...attr, value: v });
@@ -157,7 +165,7 @@
     else if (feld.art === 'datum') el = h('input', { ...attr, type: 'date', value: v ?? '' });
     else if (feld.art === 'zahl') el = h('input', { ...attr, inputmode: 'decimal', autocomplete: 'off', value: v === null ? '' : zahl(v, 6) });
     else el = h('input', { ...attr, autocomplete: 'off', value: v });
-    return h('div', { class: `eingabe ${feld.art === 'lang' || feld.pflicht ? 'breit' : ''}`, 'data-feld': feld.key }, h('label', { for: id }, feld.label), el);
+    return h('div', { class: `eingabe ${feld.art === 'lang' || feld.pflicht || (feld.key === 'owner' && p.arbeitspakete && e.lieferobjekte) ? 'breit' : feld.art === 'zahl' ? 'drittel' : ''}`, 'data-feld': feld.key }, h('label', { for: id }, feld.label, feld.pflicht && h('span', { class: 'leise pflicht' }, ' (Pflichtfeld)')), el);
   };
   const lieferobjekteFeld = (liste) => {
     const box = h('div', { class: 'breit', 'data-feld': 'lieferobjekte' }, h('h3', { style: 'margin-bottom:8px' }, 'Lieferobjekte'));
@@ -190,18 +198,24 @@
     for (const [k, text] of Object.entries(fehler)) {
       const box = wurzel.querySelector(`[data-feld="${k}"]`); if (!box) continue;
       box.append(h('div', { class: 'fehler', id: `e-${k}` }, text));
-      const el = box.querySelector('[name]'); if (el) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', `e-${k}`); }
+      const falte = box.closest('details'); if (falte) falte.open = true;
+      const el = box.querySelector('[name]'); if (el) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', `e-${k}`); el.addEventListener('input', () => { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); box.querySelector('.fehler')?.remove(); }, { once: true }); }
     }
     const erstes = wurzel.querySelector('[aria-invalid]'); if (erstes) erstes.focus();
   };
 
+  // Seltener gebrauchte Felder stehen eingeklappt unter „Weitere Angaben“.
+  const SELTEN = { arbeitspakete: ['agil', 'lieferobjekte', 'raciA', 'raciC', 'raciI'], risiken: ['ursache', 'wirkung'], aenderungen: ['pt', 'umfang'], entscheidungen: ['folge', 'datum', 'ergebnis'], abhaengigkeiten: ['notiz'], kommunikation: ['inhalt', 'owner'], phasen: ['datum', 'notiz'] };
   const bearbeite = (sammlung, id, vorgabe = {}) => {
     const p = aktiv(), def = S[sammlung], alt = id ? p[sammlung].find((x) => x.id === id) : null;
     if (id && !alt) return;
     const entwurf = alt ? structuredClone(alt) : E.neuerEintrag(sammlung, vorgabe);
     const felder = def.felder.filter((x) => !x.intern && !(x.einheit === 'euro' && !p.mitEuro) && !(x.einheit === 'pt' && !p.mitPt));
     const lo = felder.some((x) => x.art === 'lieferobjekte') ? lieferobjekteFeld(entwurf.lieferobjekte) : null;
-    const raster = h('div', { class: 'raster' }, felder.map((x) => (x.art === 'lieferobjekte' ? lo : eingabe(p, x, entwurf, x.basis && !!p.baselineFest))));
+    const selten = (x) => (SELTEN[sammlung] || []).includes(x.key), bau = (x) => (x.art === 'lieferobjekte' ? lo : eingabe(p, x, entwurf, x.basis && !!p.baselineFest));
+    const raster = h('div', { class: 'raster' }, felder.filter((x) => !selten(x)).map(bau)), mehr = felder.filter(selten);
+    const gefuellt = mehr.filter((x) => { const v = entwurf[x.key]; return Array.isArray(v) ? v.length : v; }).length;
+    if (mehr.length) raster.append(h('details', { class: 'breit mehr' }, h('summary', {}, 'Weitere Angaben', h('span', { class: 'leise klein' }, gefuellt ? ` ${gefuellt} ausgefüllt` : '')), h('div', { class: 'raster' }, mehr.map(bau))));
     if (sammlung === 'abhaengigkeiten') raster.append(h('p', { class: 'breit leise' }, 'Puffer = „Gebraucht bis“ minus voraussichtliche Lieferung.'));
     const frisch = def.felder.some((x) => x.key === 'bestaetigt') ? h('input', { type: 'checkbox', checked: true }) : null;
     if (frisch) raster.append(h('div', { class: 'eingabe ja breit' }, h('label', {}, frisch, 'Stand ist heute geprüft')));
@@ -217,7 +231,7 @@
       }, 'gefahr'), h('div', { class: 'rechts' }, knopf('Abbrechen', schliesse), h('button', { class: 'knopf haupt', type: 'submit' }, 'Speichern'))],
       { abbruch: schliesse, onsubmit: () => {
         const e = liesAlles(), fehler = E.pruefeEintrag(p, sammlung, e);
-        if (Object.keys(fehler).length) { zeigeFehler(raster, fehler); if (fehler.fortschritt) melde(fehler.fortschritt); return; }
+        if (Object.keys(fehler).length) { zeigeFehler(raster, fehler); return; }
         if (frisch && frisch.checked) e.bestaetigt = heute();
         d.close(); aendere(() => { if (alt) Object.assign(alt, e); else p[sammlung].push(e); }); melde(`${def.einzahl} gespeichert.`);
       } });
@@ -276,18 +290,28 @@
   const nachfassText = (x) => `Hallo${x.owner ? ' ' + x.owner : ''},\n\nkurze Nachfrage zu „${x.titel}“${x.datum ? ` (Termin: ${datum(x.datum)})` : ''}.\n\nWie ist der aktuelle Stand, und bis wann kann ich fest damit rechnen? Wenn dich etwas aufhält, sag mir bitte, was du von mir brauchst.\n\nViele Grüße`;
   const entscheidungsText = (p, e) => [`Entscheidung gebraucht: ${e.name}`, `Projekt: ${p.name}`, `Gebraucht bis: ${datum(e.faellig)}`, e.owner && `Entscheidet: ${e.owner}`, e.optionen && `\nOptionen:\n${e.optionen}`, e.empfehlung && `\nEmpfehlung:\n${e.empfehlung}`, e.folge && `\nOhne Entscheidung:\n${e.folge}`].filter(Boolean).join('\n');
 
+  // Eine Tabelle, die in schmalen Bereichen zu Karten wird. Rollen bleiben dabei für Screenreader erhalten.
+  const gitter = (koepfe, zeilen, klasse = () => '') => h('div', { class: 'ortlich' }, h('table', { role: 'table' }, h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, koepfe.map(([t, r]) => h('th', { role: 'columnheader', scope: 'col', class: r ? 're' : '' }, t)))),
+    h('tbody', { role: 'rowgroup' }, zeilen.map((z, n) => h('tr', { role: 'row', class: klasse(n) }, z.map((x, i) => h('td', { role: 'cell', class: koepfe[i][1] ? 're' : '', 'data-l': koepfe[i][0] }, h('div', {}, x))))))));
   const ZELLE = {
     name: (x, s) => h('button', { type: 'button', class: 'textknopf', onclick: () => bearbeite(s, x.id) }, x.name),
+  };
+  const LEER = {
+    phasen: 'Teile das Projekt in Phasen. Am Ende jeder Phase entscheidet der Auftraggeber, ob es weitergeht.', meilensteine: 'Lege zuerst den Endtermin an und hake dort „Ist der Endtermin des Projekts“ an.',
+    aufgaben: 'Halte fest, wer dir was bis wann zugesagt hat. Das Cockpit erinnert dich ans Nachfassen.', entscheidungen: 'Trage ein, welche Entscheidung du von wem bis wann brauchst.', risiken: 'Was könnte das Projekt am härtesten treffen? Beginne mit drei bis fünf Risiken.',
+    issues: 'Hier stehen Probleme, die bereits eingetreten sind.', annahmen: 'Wovon hängt dein Plan ab, ohne dass es schon geprüft ist?', aenderungen: 'Jede Änderung an Termin, Budget oder Umfang beginnt hier.',
+    stakeholder: 'Wer kann das Projekt voranbringen oder stoppen?', kommunikation: 'Wer braucht welche Information, und wie oft?', wandel: 'Welche Gruppen müssen künftig anders arbeiten?', nutzen: 'Woran merkt der Auftraggeber, dass sich das Projekt gelohnt hat?', lehren: 'Halte Erkenntnisse sofort fest, nicht erst am Projektende.',
   };
   const wahlText = (s, k, v) => S[s].felder.find((f) => f.key === k).optionen[v];
   const tabelle = (s, spalten, { eintraege, filter = true, rechts, hinweis, leer } = {}) => {
     const p = aktiv(), fertig = (x) => ['erledigt', 'genehmigt', 'abgelehnt', 'abgenommen', 'widerlegt', 'freigegeben'].includes(x.status);
     const alle = eintraege || p[s], zuAn = filter && alle.some(fertig), offen = listenFilter[s] !== 'alle';
     const liste = zuAn && offen ? alle.filter((x) => !fertig(x)) : alle;
-    return feld(S[s].titel, [rechts, zuAn && knopf(offen ? 'Auch erledigte zeigen' : 'Nur offene zeigen', () => { listenFilter[s] = offen ? 'alle' : ''; zeige(); }, 'klein'), alle.length > 0 && knopf('CSV', () => lade(`${dateiname(p.name)}-${s}-${heute()}.csv`, E.csv(p, s), 'text/csv;charset=utf-8'), 'klein', { title: 'Als CSV für Excel speichern' }), knopf(`${s === 'aufgaben' ? 'Offenen Punkt' : S[s].einzahl} anlegen`, () => bearbeite(s), 'klein')],
+    const kasten = feld(S[s].titel, [rechts, zuAn && knopf(offen ? 'Auch erledigte zeigen' : 'Nur offene zeigen', () => { listenFilter[s] = offen ? 'alle' : ''; zeige(); }, 'klein'), alle.length > 0 && knopf('CSV', () => lade(`${dateiname(p.name)}-${s}-${heute()}.csv`, E.csv(p, s), 'text/csv;charset=utf-8'), 'klein', { title: 'Als CSV für Excel speichern' }), knopf(`${s === 'aufgaben' ? 'Offenen Punkt' : S[s].einzahl} anlegen`, () => bearbeite(s), 'klein')],
       hinweis && h('p', { class: 'leise' }, hinweis),
-      liste.length ? h('div', { class: 'ortlich' }, h('table', {}, h('thead', {}, h('tr', {}, spalten.map(([t, , r]) => h('th', { class: r ? 're' : '', scope: 'col' }, t)))), h('tbody', {}, liste.map((x) => h('tr', { class: fertig(x) ? 'erledigt' : '' }, spalten.map(([, f, r]) => h('td', { class: r ? 're' : '' }, typeof f === 'function' ? f(x, s) : f === 'name' ? ZELLE.name(x, s) : x[f] || '–')))))))
-        : h('p', { class: 'leise' }, alle.length ? 'Alles erledigt.' : leer || 'Noch nichts erfasst.'));
+      liste.length ? gitter(spalten.map(([t, , r]) => [t, r]), liste.map((x) => spalten.map(([, f]) => (typeof f === 'function' ? f(x, s) : f === 'name' ? ZELLE.name(x, s) : x[f] || '–'))), (n) => (fertig(liste[n]) ? 'erledigt' : ''))
+        : h('p', { class: 'leise' }, alle.length ? 'Alles erledigt.' : leer || LEER[s] || 'Noch nichts erfasst.'));
+    kasten.id = `s-${s}`; return kasten;
   };
   const faellig = (x) => h('span', { class: 'zahl' }, datum(x.faellig), x.status === 'offen' && x.faellig && x.faellig < heute() && h('div', { class: 'fehler' }, 'überfällig'));
   const funke = (p, m) => {
@@ -303,14 +327,23 @@
   /* ---------- Bereiche ---------- */
   const eintragZeile = (x) => h('li', {}, h('div', {}, x.sammlung && x.id ? h('button', { type: 'button', class: 'textknopf', onclick: () => bearbeite(x.sammlung, x.id) }, x.titel) : h('a', { class: 'textknopf', href: `#${x.bereich || 'plan'}` }, x.titel),
     h('div', { class: 'leise klein' }, x.text, x.owner && `, ${x.owner}`)), x.owner && x.gruppe < 4 && x.sammlung !== 'kommunikation' ? knopf('Nachfassen', () => zeigeText('Nachricht zum Nachfassen', nachfassText(x)), 'klein') : h('span', { class: 'zahl leise klein' }, x.datum ? datum(x.datum) : ''));
-  const listeNachGruppen = (liste) => E.GRUPPEN.map((name, i) => { const t = liste.filter((x) => x.gruppe === i); return t.length ? [h('div', { class: 'gruppe' }, h('h3', {}, name), h('span', { class: 'leise zahl' }, t.length)), h('ul', { class: 'liste' }, t.map(eintragZeile))] : null; });
+  const listeNachGruppen = (liste) => E.GRUPPEN.map((name, i) => { const t = liste.filter((x) => x.gruppe === i); return t.length ? [h('div', { class: 'gruppe' }, h('h3', {}, name), h('span', { class: 'leise zahl' }, t.length)), h('ul', { class: 'liste' }, t.slice(0, 5).map(eintragZeile)), t.length > 5 && h('details', {}, h('summary', {}, `${t.length - 5} weitere zeigen`), h('ul', { class: 'liste' }, t.slice(5).map(eintragZeile)))] : null; });
+  // Führt ein neues Projekt bis zum ersten aussagekräftigen Stand. Verschwindet, sobald alles da ist.
+  const einrichten = (p) => {
+    const gehe = (b) => () => { location.hash = b; };
+    const s = [['Ziel beschreiben', p.ziel.trim(), 'Beschreiben', gehe('#einstellungen')], ['Arbeitspakete anlegen', p.arbeitspakete.length > 0, 'Anlegen', () => bearbeite('arbeitspakete')],
+      ['Endtermin festlegen', p.meilensteine.some((m) => m.ende), 'Festlegen', () => bearbeite('meilensteine', null, { ende: true, name: 'Projektende' })], ['Baseline festschreiben', p.baselineFest, 'Zum Plan', gehe('#plan')]];
+    const fertig = s.filter((x) => x[1]).length; if (fertig === s.length) return null;
+    const dran = s.findIndex((x) => !x[1]);
+    return feld('Projekt einrichten', h('span', { class: 'leise' }, `${fertig} von ${s.length} erledigt`), h('ol', { class: 'einrichten' }, s.map(([name, da, tat, tun], i) => h('li', { class: da ? 'da' : '' }, h('span', {}, name, da && h('span', { class: 'leise' }, ', erledigt')), !da && knopf(tat, tun, i === dran ? 'klein haupt' : 'klein', { 'aria-label': `${name}: ${tat}` })))));
+  };
 
   const BEREICHE = {
     lage: ['Lage', (p) => {
       const l = E.lage(p, heute()), liste = E.aufmerksamkeit(p, heute()), f = E.fortschritt(p);
       const offen = p.entscheidungen.filter((x) => x.status === 'offen').sort((a, b) => (a.faellig || '9999').localeCompare(b.faellig || '9999'));
       const ms = p.meilensteine.filter((m) => !m.ist).sort((a, b) => (a.prognose || '9999').localeCompare(b.prognose || '9999')).slice(0, 5), gate = p.phasen.find((x) => x.status === 'offen' || x.status === 'bedingt');
-      return [h('section', { class: 'feld' }, h('div', { class: 'lagekopf' },
+      return [einrichten(p), h('section', { class: 'feld' }, h('div', { class: 'lagekopf' },
         h('div', { class: 'urteile' },
           h('div', {}, h('div', { class: 'leise' }, 'Deine Einschätzung'), ampel(p.ampel, true), p.ampelGrund && h('div', { class: 'klein' }, p.ampelGrund)),
           h('div', {}, h('div', { class: 'leise' }, 'Das sagen die Daten'), ampel(l.farbe, true), l.luecken > 0 && h('div', { class: 'klein leise' }, `${l.luecken} Angabe${l.luecken > 1 ? 'n fehlen oder sind' : ' fehlt oder ist'} veraltet`)),
@@ -332,7 +365,9 @@
       tabelle('phasen', [['Phase', 'name'], ['Freigabe geplant', (x) => datum(x.geplant)], ['Freigabe', (x) => wahlText('phasen', 'status', x.status)], ['Entschieden am', (x) => datum(x.datum)], ['Kriterien und Auflagen', 'notiz']], { filter: false })]],
     raid: ['Risiken und Offenes', (p) => {
       const r = E.sortiereRisiken(p, risikoNach);
-      return [tabelle('aufgaben', [['Offener Punkt', 'name'], ['Zugesagt von', 'owner'], ['Fällig', faellig]]),
+      const sprung = ['aufgaben', 'entscheidungen', 'risiken', 'issues', 'annahmen', 'aenderungen'];
+      return [h('div', { class: 'sprung', role: 'group', 'aria-label': 'Zum Abschnitt springen' }, sprung.map((s) => h('button', { type: 'button', onclick: () => { const z = document.getElementById(`s-${s}`), t = z.querySelector('h2'); t.tabIndex = -1; t.focus({ preventScroll: true }); z.scrollIntoView({ block: 'start' }); } }, S[s].titel, h('span', { class: 'zahl' }, p[s].filter((x) => x.status === 'offen' || x.status === 'eingetreten').length, h('span', { class: 'nurvor' }, ' offen'))))),
+        tabelle('aufgaben', [['Offener Punkt', 'name'], ['Zugesagt von', 'owner'], ['Fällig', faellig]]),
         tabelle('entscheidungen', [['Entscheidung', 'name'], ['Entscheidet', 'owner'], ['Gebraucht bis', faellig], ['Ergebnis', 'ergebnis'], ['', (x) => x.status === 'offen' && knopf('Vorlage', () => zeigeText('Entscheidungsvorlage', entscheidungsText(p, x)), 'klein')]]),
         tabelle('risiken', [['Risiko', (x, s) => [ZELLE.name(x, s), E.risikoStand(p, x).sprengt.length > 0 && h('div', { class: 'fehler' }, `würde die Toleranz sprengen: ${E.risikoStand(p, x).sprengt.join(', ')}`)]], ['Wahrsch.', (x) => (x.wahrscheinlichkeit === null ? '–' : `${zahl(x.wahrscheinlichkeit)} %`), 1], ['Tage', (x) => zahl(x.tage), 1], ['Euro', (x) => zahl(x.euro, 0), 1], ['Erwartungswert', (x) => { const s = E.risikoStand(p, x); return `${zahl(s.erwTage)} T / ${euro(s.erwEuro)}`; }, 1], ['Maßnahme', 'massnahme'], ['Verantwortlich', 'owner'], ['Prüfung', faellig]],
           { eintraege: r.map((x) => x.r), rechts: knopf(risikoNach === 'tage' ? 'Nach Euro sortieren' : 'Nach Tagen sortieren', () => { risikoNach = risikoNach === 'tage' ? 'euro' : 'tage'; zeige(); }, 'klein'), hinweis: 'Erwartungswert = Wahrscheinlichkeit mal Auswirkung. Seltene, aber sehr teure Risiken sind eigens markiert, weil der Erwartungswert sie unterschätzt.' }),
@@ -342,12 +377,12 @@
     }],
     abhaengigkeiten: ['Abhängigkeiten', (p) => {
       const sp = [['Lieferung', (x, s) => [ZELLE.name(x, s), h('div', { class: 'leise klein' }, p.arbeitspakete.find((a) => a.id === x.apId)?.name)]], ['Gegenseite', (x) => [x.gegenseite || '–', h('div', { class: 'leise klein' }, x.owner)]], ['Gebraucht bis', (x) => datum(x.bedarf)], ['Voraussichtlich', (x) => datum(x.prognose)], ['Puffer', (x) => { const n = E.abhaengigkeitStand(p, x, heute()).puffer; return n === null ? '–' : `${zahl(n)} Tage`; }, 1], ['Status', (x) => wahlText('abhaengigkeiten', 'status', x.status)], ['Bewertung', (x) => { const s = E.abhaengigkeitStand(p, x, heute()); return [ampel(s.farbe), h('div', { class: 'leise klein' }, s.gruende.join(', '))]; }], ['Bestätigt', (x) => datum(x.bestaetigt)]];
-      const teil = (r, titel, leer) => { const t = tabelle('abhaengigkeiten', sp, { eintraege: p.abhaengigkeiten.filter((x) => x.richtung === r), leer }); t.querySelector('h2').textContent = titel; return t; };
+      const teil = (r, titel, leer) => { const t = tabelle('abhaengigkeiten', sp, { eintraege: p.abhaengigkeiten.filter((x) => x.richtung === r), leer }); t.querySelector('h2').textContent = titel; t.removeAttribute('id'); return t; };
       return [teil('brauche', 'Was ich brauche', 'Erfasse nur Lieferungen, deren Ausbleiben deinen Plan spürbar trifft.'), teil('schulde', 'Was ich anderen schulde', 'Worauf warten andere Projekte von dir?')];
     }],
     menschen: ['Menschen', (p) => [
       tabelle('stakeholder', [['Stakeholder', (x, s) => [ZELLE.name(x, s), h('div', { class: 'leise klein' }, x.rolle)]], ['Einfluss', (x) => wahlText('stakeholder', 'einfluss', x.einfluss)], ['Haltung heute', (x) => wahlText('stakeholder', 'haltung', x.haltung)], ['Gebraucht', (x) => wahlText('stakeholder', 'haltungSoll', x.haltungSoll)], ['Nächster Schritt', 'massnahme'], ['Kontakt', (x) => datum(x.faellig)]]),
-      p.arbeitspakete.length > 0 && feld('Rollen je Arbeitspaket', null, h('div', { class: 'ortlich' }, h('table', {}, h('thead', {}, h('tr', {}, ['Arbeitspaket', 'Verantwortlich (R)', 'Rechenschaft (A)', 'Befragen (C)', 'Informieren (I)'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, p.arbeitspakete.map((a) => h('tr', {}, h('td', {}, ZELLE.name(a, 'arbeitspakete')), [a.owner, a.raciA, a.raciC, a.raciI].map((x) => h('td', {}, x || '–')))))))),
+      p.arbeitspakete.length > 0 && feld('Rollen je Arbeitspaket', null, gitter(['Arbeitspaket', 'Verantwortlich (R)', 'Rechenschaft (A)', 'Befragen (C)', 'Informieren (I)'].map((x) => [x]), p.arbeitspakete.map((a) => [ZELLE.name(a, 'arbeitspakete'), ...[a.owner, a.raciA, a.raciC, a.raciI].map((x) => x || '–')]))),
       tabelle('wandel', [['Gruppe', 'name'], ...E.ADKAR.map(([k, n]) => [n, (x) => x[k] || '–', 1]), ['Hürde', (x) => E.adkarHuerde(x)], ['Nächster Schritt', 'massnahme']], { hinweis: 'Skala 1 bis 5. Die Hürde ist die erste Stufe mit 3 oder weniger. Setze dort an, nicht weiter hinten.' }),
       tabelle('kommunikation', [['Format', 'name'], ['Für wen', 'zielgruppe'], ['Rhythmus', 'rhythmus'], ['Vorbereitung', 'owner'], ['Nächster Termin', (x) => datum(x.faellig)]])]],
     nutzen: ['Nutzen', (p) => [feld('Lohnt sich das Projekt weiterhin?', h('a', { class: 'knopf klein', href: '#einstellungen' }, 'Bearbeiten'), h('p', {}, h('strong', {}, E.KOPF.find((x) => x.key === 'bcStatus').optionen[p.bcStatus])), [['Ziel', p.ziel], ['Erfolgskriterien', p.erfolg], ['Business Case', p.businessCase]].map(([t, x]) => [h('h3', { style: 'margin-top:12px' }, t), h('p', { style: 'white-space:pre-line' }, x || 'Noch nicht beschrieben')])),
@@ -447,9 +482,9 @@
       if (art === 'wahl') return h('select', { ...a, value: v }, Object.entries(S[s].felder.find((f) => f.key === k).optionen).map(([o, t]) => h('option', { value: o }, t)));
       return art === 'datum' ? h('input', { ...a, type: 'date', value: v ?? '' }) : h('input', { ...a, inputmode: 'decimal', value: v === null ? '' : zahl(v, 6) });
     };
-    const frischeZeile = (s, x, el) => { const z = el.closest('tr'); z.lastElementChild.replaceChildren(ok(s, x)); const b = z.querySelector('[data-bewertung]'); if (b) b.replaceChildren(ampel(E.abhaengigkeitStand(p, x, H).farbe)); };
+    const frischeZeile = (s, x, el) => { const z = el.closest('tr'); z.lastElementChild.firstElementChild.replaceChildren(ok(s, x)); const b = z.querySelector('[data-bewertung]'); if (b) b.replaceChildren(ampel(E.abhaengigkeitStand(p, x, H).farbe)); };
     const ok = (s, x) => (x.bestaetigt === H ? h('span', { class: 'ampel gruen' }, h('i', { 'aria-hidden': 'true' }, '✓'), 'Heute geprüft') : knopf('Stimmt noch', (e) => { if (setze(s, x.id, {})) frischeZeile(s, x, e.target); }, 'klein', { id: `ok-${x.id}`, 'aria-label': `${x.name}: Stand stimmt noch` }));
-    const tab = (koepfe, zeilen) => h('div', { class: 'ortlich' }, h('table', {}, h('thead', {}, h('tr', {}, koepfe.map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, zeilen.map((z) => h('tr', {}, z.map((x) => h('td', {}, x)))))));
+    const tab = (koepfe, zeilen) => gitter(koepfe.map((x) => [x]), zeilen);
     const leer = h('p', { class: 'leise' }, 'Nichts zu prüfen.');
     const inhalt = [
       () => { const a = p.arbeitspakete.filter((x) => x.fortschritt !== '100'), m = p.meilensteine.filter((x) => !x.ist);
@@ -493,11 +528,44 @@
   };
 
   /* ---------- Seite ---------- */
+  /* ---------- Befehlssuche ---------- */
+  const glatt = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss');
+  const palette = () => {
+    const p = aktiv(); if (gesperrt || !p || document.querySelector('dialog[open]')) return;
+    const ziele = [
+      ...Object.keys(BEREICHE).map((k) => ({ t: BEREICHE[k][0], a: 'Bereich', tun: () => { location.hash = k; } })),
+      ...Object.keys(S).map((s) => ({ t: `${s === 'aufgaben' ? 'Offenen Punkt' : S[s].einzahl} anlegen`, a: 'Aktion', tun: () => bearbeite(s) })),
+      { t: 'Neues Projekt anlegen', a: 'Aktion', tun: neuesProjektDialog }, { t: 'Alle Projekte sichern', a: 'Aktion', tun: () => sichere() }, { t: 'Sicherung importieren', a: 'Aktion', tun: importDialog },
+      ...projekte.filter((x) => x !== p).map((x) => ({ t: x.name, a: 'Projekt öffnen', tun: () => { meta.aktiv = x.id; wocheSchritt = 0; speichereMeta(); zeige(); } })),
+      ...Object.keys(S).flatMap((s) => p[s].map((x) => ({ t: x.name, a: S[s].einzahl, mehr: [x.owner, x.gegenseite].filter(Boolean).join(' '), tun: () => bearbeite(s, x.id) }))),
+    ];
+    let treffer = [], wahl = 0;
+    const liste = h('ul', { id: 'pal-liste', role: 'listbox', 'aria-label': 'Treffer' }), stand = h('div', { class: 'nurvor', role: 'status' });
+    const los = (z) => { d.close(); z.tun(); };
+    const markiere = () => { [...liste.children].forEach((x, i) => x.setAttribute('aria-selected', i === wahl ? 'true' : 'false')); if (treffer.length) { feldS.setAttribute('aria-activedescendant', `pal-${wahl}`); liste.children[wahl].scrollIntoView({ block: 'nearest' }); } else feldS.removeAttribute('aria-activedescendant'); };
+    const suche = () => {
+      const w = glatt(feldS.value).split(/\s+/).filter(Boolean);
+      const rang = (z) => (glatt(z.t).startsWith(w[0] || '') ? 0 : 1);
+      treffer = ziele.filter((z) => { const n = glatt(`${z.t} ${z.a} ${z.mehr || ''}`); return w.every((x) => n.includes(x)); }); if (w.length) treffer.sort((a, b) => rang(a) - rang(b));
+      const alle = treffer.length; treffer = treffer.slice(0, 40); wahl = 0;
+      liste.replaceChildren(...(treffer.length ? treffer.map((z, i) => h('li', { id: `pal-${i}`, role: 'option', onclick: () => los(z) }, h('span', {}, z.t), h('span', { class: 'leise klein' }, z.a))) : [h('li', { class: 'leise', role: 'presentation' }, 'Nichts gefunden. Versuche ein anderes Wort.')]));
+      stand.textContent = `${alle} Treffer`; markiere();
+    };
+    const feldS = h('input', { type: 'text', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'pal-liste', 'aria-autocomplete': 'list', 'aria-label': 'Suchen oder Befehl eingeben', placeholder: 'Eintrag, Bereich oder Aktion suchen', autocomplete: 'off', oninput: suche, onkeydown: (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (treffer.length) { wahl = (wahl + (e.key === 'ArrowDown' ? 1 : -1) + treffer.length) % treffer.length; markiere(); } }
+      else if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (treffer[wahl]) los(treffer[wahl]); }
+    } });
+    const d = h('dialog', { class: 'palette', 'aria-label': 'Suchen', onclick: (e) => { if (e.target === d) d.close(); }, onclose: () => d.remove() }, h('div', {}, feldS, liste, stand, h('div', { class: 'palfuss leise klein' }, 'Pfeiltasten wählen, Enter öffnet, Esc schließt')));
+    document.body.append(d); d.showModal(); suche(); feldS.focus();
+  };
+
+  let menueOffen = false;
   const bereich = () => { const b = location.hash.slice(1); return Object.hasOwn(BEREICHE, b) ? b : 'lage'; };
   const zeige = () => {
     const app = document.getElementById('app'), fokus = document.activeElement?.id, p = aktiv(), b = bereich();
     if (meta.modus) document.documentElement.dataset.modus = meta.modus; else delete document.documentElement.dataset.modus;
     document.body.classList.toggle('druckbar', b === 'bericht');
+    document.title = p && !gesperrt ? `${BEREICHE[b][0]}, ${p.name} | PM-Cockpit` : 'PM-Cockpit';
     if (gesperrt) {
       app.replaceChildren(h('div', { class: 'start' }, h('h1', {}, 'Die gespeicherten Daten sind nicht lesbar'), h('p', {}, gesperrt.grund), h('p', {}, 'Nichts wurde verändert. Sichere zuerst den Rohstand, dann kannst du neu beginnen und eine Sicherung importieren.'), h('div', { style: 'display:flex;gap:8px' }, knopf('Rohstand sichern', () => lade(`pm-cockpit-rohstand-${heute()}.txt`, gesperrt.text, 'text/plain'), 'haupt'), knopf('Neu beginnen', async () => { if (await frage('Neu beginnen?', 'Der unlesbare Stand wird aus diesem Browser entfernt.', 'Neu beginnen')) { gesperrt = null; projekte = []; aendere(() => {}); } }))));
       return;
@@ -510,17 +578,20 @@
     const nav = (k, mehr = '') => h('a', { href: `#${k}`, class: mehr, 'aria-current': k === b ? 'page' : null }, BEREICHE[k][0], k === 'lage' && anzahl > 0 && h('span', { class: 'zahl', 'aria-label': `${anzahl} dringend` }, anzahl));
     const alt = meta.sicherung ? Math.floor((Date.now() - Date.parse(meta.sicherung)) / 864e5) : null;
     const mahnung = projekte.some((x) => !x.beispiel) && !griffBereit && (alt === null || alt > 7);
-    app.replaceChildren(h('div', { class: 'huelle' }, h('nav', { class: 'leiste', 'aria-label': 'Bereiche' }, h('div', { class: 'marke' }, 'PM-Cockpit'), ['lage', 'plan', 'raid', 'abhaengigkeiten', 'menschen', 'nutzen', 'bericht', 'woche'].map((k) => nav(k)), nav('hilfe', 'abstand'), nav('einstellungen')),
-      h('main', {}, h('div', { class: 'kopf' }, h('select', { id: 'projektwahl', 'aria-label': 'Projekt wählen', value: p.id, onchange: (e) => { meta.aktiv = e.target.value; wocheSchritt = 0; speichereMeta(); zeige(); } }, projekte.map((x) => h('option', { value: x.id }, x.name))), knopf('Neues Projekt', neuesProjektDialog), h('div', { class: 'rechts' }, p.beispiel && knopf('Beispiel entfernen', () => loescheProjekt(p)), b !== 'woche' && h('a', { class: 'knopf haupt', href: '#woche', style: 'text-decoration:none' }, 'Wochen-Check starten'))),
+    const menue = h('button', { type: 'button', class: 'menue', 'aria-expanded': String(menueOffen), 'aria-controls': 'bereiche', onclick: () => { menueOffen = !menueOffen; menue.setAttribute('aria-expanded', String(menueOffen)); links.classList.toggle('offen', menueOffen); } }, 'Menü');
+    const links = h('div', { id: 'bereiche', class: `links ${menueOffen ? 'offen' : ''}` }, ['lage', 'plan', 'raid', 'abhaengigkeiten'].map((k) => nav(k)), nav('menschen', 'luft'), nav('nutzen'), nav('woche', 'luft'), nav('bericht'), nav('hilfe', 'abstand'), nav('einstellungen'));
+    app.replaceChildren(h('button', { type: 'button', class: 'ueberspringen', onclick: () => document.querySelector('h1').focus() }, 'Zum Inhalt springen'), h('div', { class: 'huelle' }, h('nav', { class: 'leiste', 'aria-label': 'Bereiche' }, h('div', { class: 'marke' }, 'PM-Cockpit'), menue, links),
+      h('main', {}, h('div', { class: 'kopf' }, h('select', { id: 'projektwahl', 'aria-label': 'Projekt wählen', value: p.id, onchange: (e) => { meta.aktiv = e.target.value; wocheSchritt = 0; speichereMeta(); zeige(); } }, projekte.map((x) => h('option', { value: x.id }, x.name))), knopf('Neues Projekt', neuesProjektDialog), h('button', { type: 'button', id: 'suche', class: 'knopf suche', 'aria-keyshortcuts': 'Control+K', onclick: palette }, 'Suchen oder anlegen', h('kbd', {}, /Mac/.test(navigator.platform) ? '⌘K' : 'Strg K')), h('div', { class: 'rechts' }, p.beispiel && knopf('Beispiel entfernen', () => loescheProjekt(p)), b !== 'woche' && h('a', { class: 'knopf haupt', href: '#woche', style: 'text-decoration:none' }, 'Wochen-Check starten'))),
         speicherFehler && h('div', { class: 'hinweis schlimm', role: 'alert' }, speicherFehler, knopf('Als Datei sichern', () => sichere(), 'klein'), knopf('Neu laden', () => location.reload(), 'klein')),
         mahnung && h('div', { class: 'hinweis' }, alt === null ? 'Deine Projekte sind noch nicht gesichert.' : `Die letzte Sicherung ist ${alt} Tage alt.`, griff ? knopf('Verbindung erneuern', erneuereDatei, 'klein') : knopf('Jetzt sichern', () => sichere(), 'klein')),
-        h('h1', { style: 'margin-bottom:16px', class: b === 'bericht' ? 'nichtdruck' : '' }, BEREICHE[b][0]), BEREICHE[b][1](p))));
+        h('div', { class: 'titelzeile nichtdruck' }, h('h1', { tabindex: -1 }, BEREICHE[b][0]), h('span', { id: 'gespeichert', class: 'leise klein' }, speicherFehler ? 'Nicht gespeichert' : speicherText())), BEREICHE[b][1](p))));
     if (fokus) document.getElementById(fokus)?.focus();
   };
 
   ladeAlles();
   if (letzterText === null && !speicherFehler) speichere();
-  addEventListener('hashchange', () => { zeige(); scrollTo(0, 0); });
+  addEventListener('hashchange', () => { menueOffen = false; zeige(); scrollTo(0, 0); if (!document.querySelector('dialog[open]')) document.querySelector('main h1')?.focus({ preventScroll: true }); });
+  addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); palette(); } });
   // Änderungen aus einem zweiten Fenster übernehmen, solange hier nichts in Bearbeitung ist.
   addEventListener('storage', (e) => { if (e.key === DATEN && e.newValue !== null && !document.querySelector('dialog[open]')) { ladeAlles(); zeige(); melde('Stand aus dem anderen Fenster übernommen.'); } });
   let tag = heute();
