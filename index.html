@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>PM-Cockpit</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23123c4a'/%3E%3Cpath d='M5 20h22' stroke='%23fff' stroke-width='3'/%3E%3Cpath d='M20 8v16' stroke='%23fbb315' stroke-width='4'/%3E%3C/svg%3E">
+<style>:root{color-scheme:light;--grund:#e9eef0;--flaeche:#fff;--mulde:#f3f6f7;--tinte:#10242c;--leise:#4d626b;--linie:#cbd6da;--petrol:#123c4a;--aktion:#0b6179;--aktion-text:#fff;
+--gut:#0aac23;--warn:#fbb315;--krit:#dc3c3d;--unklar:#84959c;--gut-z:#d5efd9;--warn-z:#fdebc0;--krit-z:#f7d3d3;--fehler:#b32425;
+--kopf:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif;--text:"Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-modus=hell]){color-scheme:dark;--grund:#0d181d;--flaeche:#15242b;--mulde:#1b2e36;--tinte:#e6eef1;--leise:#a3b6be;--linie:#31474f;--petrol:#0a1216;--aktion:#7cc7dc;--aktion-text:#08222b;--gut-z:#17452a;--warn-z:#574517;--krit-z:#5b2729;--fehler:#ff9d9b}}
+:root[data-modus=dunkel]{color-scheme:dark;--grund:#0d181d;--flaeche:#15242b;--mulde:#1b2e36;--tinte:#e6eef1;--leise:#a3b6be;--linie:#31474f;--petrol:#0a1216;--aktion:#7cc7dc;--aktion-text:#08222b;--gut-z:#17452a;--warn-z:#574517;--krit-z:#5b2729;--fehler:#ff9d9b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--grund);color:var(--tinte);font:15px/1.5 var(--text)}
+h1,h2,h3{font-family:var(--kopf);font-weight:600;line-height:1.2;margin:0}
+h1{font-size:28px}h2{font-size:20px}h3{font-size:16px}
+p{margin:0 0 8px;max-width:75ch}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--aktion);outline-offset:2px}
+.huelle{display:grid;grid-template-columns:208px minmax(0,1fr);min-height:100vh}
+.leiste{background:var(--petrol);color:#e6f0f3;padding:20px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow:auto}
+.leiste :focus-visible{outline-color:#fff}
+.marke{font:600 19px var(--kopf);padding:0 10px 16px}
+.leiste a{color:inherit;text-decoration:none;padding:8px 10px;border-radius:6px;display:flex;justify-content:space-between;gap:8px}
+.leiste a:hover{background:#ffffff1c}
+.leiste a[aria-current=page]{background:#fff;color:#123c4a;font-weight:600}
+.leiste .abstand{margin-top:auto}
+.zahl{font-variant-numeric:tabular-nums}
+main{padding:20px 28px 60px;max-width:1440px;width:100%}
+.kopf{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:20px}
+.kopf select{font:600 20px var(--kopf);border:1px solid var(--linie);background:var(--flaeche);border-radius:8px;padding:8px 12px;max-width:min(520px,100%)}
+.kopf .rechts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.knopf{border:1px solid var(--linie);background:var(--flaeche);border-radius:6px;padding:7px 13px}
+.knopf:hover{border-color:var(--aktion)}
+.knopf.haupt{background:var(--aktion);color:var(--aktion-text);border-color:var(--aktion);font-weight:600}
+.knopf.klein{padding:3px 9px;font-size:14px}
+.knopf.gefahr{color:var(--fehler)}
+.textknopf{border:0;background:none;padding:0;color:var(--aktion);text-align:left;text-decoration:underline;text-underline-offset:3px}
+.feld{background:var(--flaeche);border-radius:10px;padding:20px 22px;margin-bottom:18px}
+.feldkopf{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.feldkopf .rechts{margin-left:auto;display:flex;gap:8px}
+.leise{color:var(--leise)}.klein{font-size:13.5px}
+.hinweis{background:var(--warn-z);border-radius:8px;padding:10px 14px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.hinweis.schlimm{background:var(--krit-z)}
+.ampel{display:inline-flex;align-items:center;gap:7px;font-weight:600;white-space:nowrap}
+.ampel i{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font:700 13px/1 var(--text);color:#fff;background:var(--unklar);flex:none}
+.ampel.gruen i{background:var(--gut)}.ampel.gelb i{background:var(--warn);color:#10242c;border-radius:4px}.ampel.rot i{background:var(--krit);border-radius:4px;transform:rotate(45deg)}.ampel.rot i b{transform:rotate(-45deg)}
+.ampel.gross{font:600 26px var(--kopf)}.ampel.gross i{width:32px;height:32px;font-size:19px}
+.lagekopf{display:grid;grid-template-columns:minmax(230px,1fr) 2.4fr;gap:28px}
+.urteile{display:flex;flex-direction:column;gap:16px}
+.korridor{display:grid;grid-template-columns:118px 1fr 148px;gap:14px;align-items:center;padding:9px 0}
+.korridor+.korridor{border-top:1px solid var(--linie)}
+.bahn{position:relative;height:26px;display:flex;border-radius:4px;overflow:visible}
+.bahn span{height:100%}.bahn .z0{width:50%;background:var(--gut-z);border-radius:4px 0 0 4px}.bahn .z1{width:16.6667%;background:var(--warn-z)}.bahn .z2{width:33.3333%;background:var(--krit-z);border-radius:0 4px 4px 0}
+.bahn .null{position:absolute;left:33.3333%;top:-3px;bottom:-3px;width:1px;background:var(--leise)}
+.bahn .zeiger{position:absolute;top:-5px;bottom:-5px;width:6px;margin-left:-3px;background:var(--tinte);border-radius:3px;box-shadow:0 0 0 2px var(--flaeche)}
+.skala{display:grid;grid-template-columns:118px 1fr 148px;gap:14px;font-size:12.5px;color:var(--leise)}
+.skala div{position:relative;height:18px}.skala span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.zwei{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(270px,1fr);gap:18px;align-items:start}
+.gruppe{margin:16px 0 4px;display:flex;gap:8px;align-items:baseline}
+ul.liste{list-style:none;margin:0;padding:0}
+ul.liste li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:9px 0;border-top:1px solid var(--linie);align-items:center}
+.ortlich{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{font-weight:600;text-align:left;color:var(--leise);font-size:13.5px;border-bottom:1px solid var(--linie);padding:6px 12px 6px 0;vertical-align:bottom}
+td{border-bottom:1px solid var(--linie);padding:8px 12px 8px 0;vertical-align:top}
+.re{text-align:right;font-variant-numeric:tabular-nums}
+td input:not([type=checkbox]),td select{border:1px solid var(--linie);background:var(--mulde);border-radius:5px;padding:4px 6px;width:100%;min-width:92px}
+.erledigt td{color:var(--leise)}
+.zeitachse{position:relative;display:grid;gap:5px;min-width:640px}
+.zeile{display:grid;grid-template-columns:190px 1fr;gap:12px;align-items:center}
+.zeile>div:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spur{position:relative;height:24px;background:var(--mulde);border-radius:3px}
+.balken{position:absolute;border-radius:3px;min-width:3px}.balken.basis{height:5px;bottom:2px;background:var(--unklar)}.balken.prog{height:12px;top:3px;background:var(--aktion);opacity:.45}.balken.fertig{height:12px;top:3px;background:var(--aktion)}
+.raute{position:absolute;width:12px;height:12px;top:5px;margin-left:-6px;transform:rotate(45deg);background:var(--tinte);border-radius:2px;box-shadow:0 0 0 2px var(--mulde)}.raute.basis{background:var(--mulde);border:2px solid var(--unklar)}
+.heute{position:absolute;top:0;bottom:0;width:2px;background:var(--krit)}
+.legende{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:var(--leise);margin-top:10px}
+.legende i{display:inline-block;width:18px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+dialog{border:0;border-radius:12px;padding:0;background:var(--flaeche);color:inherit;width:min(760px,94vw);max-height:90vh;box-shadow:0 20px 60px #0008}
+dialog.schmal{width:min(500px,94vw)}
+dialog::backdrop{background:#08151a99}
+dialog form{display:flex;flex-direction:column;max-height:90vh}
+.dkopf{padding:20px 24px 10px}.dinhalt{padding:4px 24px 16px;overflow:auto}.dfuss{padding:14px 24px;border-top:1px solid var(--linie);display:flex;gap:8px;flex-wrap:wrap}.dfuss .rechts{margin-left:auto;display:flex;gap:8px}
+.raster{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}.raster .breit{grid-column:1/-1}
+.eingabe label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.eingabe input:not([type=checkbox]),.eingabe select,.eingabe textarea,.lo input:not([type=checkbox]){width:100%;border:1px solid var(--linie);background:var(--mulde);border-radius:6px;padding:7px 9px}
+.eingabe textarea{min-height:68px;resize:vertical}
+.eingabe :disabled{opacity:.6}
+.eingabe.ja label{display:flex;gap:8px;align-items:center;font-weight:400;font-size:15px;margin:0}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--aktion);flex:none}
+.fehler{color:var(--fehler);font-size:13.5px;margin-top:4px}
+[aria-invalid=true]{border-color:var(--fehler)!important}
+.lo{display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;align-items:center;margin-bottom:8px}
+#meldung{position:fixed;right:24px;bottom:24px;display:grid;gap:8px;z-index:9;max-width:420px}
+#meldung>div{background:var(--tinte);color:var(--flaeche);border-radius:8px;padding:11px 16px;display:flex;gap:14px;align-items:center}
+#meldung button{border:0;background:none;color:inherit;text-decoration:underline;font-weight:600}
+.ortlich .knopf{white-space:nowrap}
+.schritte{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.schritte button{border:1px solid var(--linie);background:var(--flaeche);border-radius:6px;padding:8px 12px}
+.schritte [aria-current=step]{background:var(--petrol);color:#fff;border-color:var(--petrol);font-weight:600}
+details{border-top:1px solid var(--linie);padding:10px 0}summary{cursor:pointer;font:600 16px var(--kopf)}details[open] summary{margin-bottom:8px}
+.funke{display:block}
+.bericht{background:#fff;color:#10242c;max-width:210mm;padding:12mm;font-size:12.5px;line-height:1.4;--leise:#4d626b;--linie:#cbd6da;--flaeche:#fff;--tinte:#10242c}
+.bericht h1{font-size:22px}.bericht h2{font-size:14.5px;margin:11px 0 4px}.bericht td,.bericht th{padding:3px 8px 3px 0;font-size:12px}.bericht p{margin:0 0 4px;white-space:pre-line;max-width:none}.bericht ul{margin:0;padding-left:18px}
+.bericht .paar{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.bericht .ampel i{width:16px;height:16px;font-size:11px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.start{max-width:640px;margin:12vh auto;padding:0 24px}
+@media(max-width:980px){.huelle{grid-template-columns:1fr}.leiste{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}.marke{width:100%;padding:4px 10px}.leiste .abstand{margin:0}main{padding:16px}.lagekopf,.zwei{grid-template-columns:minmax(0,1fr)}.korridor{grid-template-columns:1fr auto}.korridor .bahn{grid-column:1/-1;grid-row:2}.skala{grid-template-columns:1fr}.skala>:first-child,.skala>:last-child{display:none}.kopf .rechts{margin-left:0}}
+@media(max-width:560px){.raster,.bericht .paar{grid-template-columns:1fr}.raster .breit{grid-column:auto}.lo{grid-template-columns:1fr 1fr}.bericht{padding:5mm}}
+@media print{@page{size:A4;margin:11mm}body{background:#fff}.leiste,.kopf,.nichtdruck,#meldung,.hinweis{display:none!important}.huelle{display:block}main{padding:0;max-width:none}.bericht{padding:0;max-width:none;margin:0;font-size:12px}body:not(.druckbar) main::before{content:"Zum Drucken bitte den Bereich Bericht öffnen.";display:block;margin-bottom:10mm}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="meldung" role="status" aria-live="polite"></div>
+<noscript>Das PM-Cockpit braucht JavaScript.</noscript>
+<script>// Rechenkern des PM-Cockpits. Reine Funktionen, kein Zugriff auf Browser oder Uhr.
+// Datumswerte sind immer Texte im Format JJJJ-MM-TT, fehlende Werte sind null.
+const Engine = (() => {
+  'use strict';
+
+  const FORMAT = 'pm-cockpit';
+  const VERSION = 1;
+
+  /* ---------- Datum ---------- */
+  const istDatum = (s) => {
+    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    const d = new Date(s + 'T00:00:00Z');
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s && s >= '1990-01-01' && s <= '2199-12-31';
+  };
+  const tageZwischen = (von, bis) =>
+    Math.round((Date.parse(bis + 'T00:00:00Z') - Date.parse(von + 'T00:00:00Z')) / 864e5);
+  const plusTage = (s, n) => new Date(Date.parse(s + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+
+  /* ---------- Datenmodell ---------- */
+  // art: text | lang | datum | zahl | wahl | ja | lieferobjekte | verlauf
+  const f = (key, label, art = 'text', mehr = {}) => ({ key, label, art, ...mehr });
+  const w = (key, label, optionen, standard, mehr = {}) => f(key, label, 'wahl', { optionen, standard, ...mehr });
+  const STUFEN = { hoch: 'Hoch', mittel: 'Mittel', niedrig: 'Niedrig' };
+  const HALTUNG = { dagegen: 'Dagegen', skeptisch: 'Skeptisch', neutral: 'Neutral', dafuer: 'Dafür', treiber: 'Treibt voran' };
+  const SKALA = { '': 'Nicht bewertet', 1: '1 sehr gering', 2: '2 gering', 3: '3 mittel', 4: '4 gut', 5: '5 sehr gut' };
+
+  const SAMMLUNGEN = {
+    phasen: { titel: 'Phasen und Freigaben', einzahl: 'Phase', bereich: 'plan', felder: [
+      f('name', 'Phase', 'text', { pflicht: true }), f('geplant', 'Freigabe geplant am', 'datum'),
+      w('status', 'Freigabe', { offen: 'Offen', freigegeben: 'Freigegeben', bedingt: 'Mit Auflagen', abgelehnt: 'Abgelehnt' }, 'offen'),
+      f('datum', 'Entschieden am', 'datum'), f('notiz', 'Kriterien und Auflagen', 'lang')] },
+    arbeitspakete: { titel: 'Arbeitspakete', einzahl: 'Arbeitspaket', bereich: 'plan', felder: [
+      f('name', 'Arbeitspaket', 'text', { pflicht: true }), f('owner', 'Verantwortlich (R)'),
+      f('startB', 'Start laut Baseline', 'datum', { basis: true }), f('endeB', 'Ende laut Baseline', 'datum', { basis: true }),
+      f('startP', 'Start (Prognose oder Ist)', 'datum'), f('endeP', 'Ende (Prognose oder Ist)', 'datum'),
+      w('fortschritt', 'Fortschritt', { 0: '0 %', 25: '25 %', 50: '50 %', 75: '75 %', 100: '100 %, abgenommen' }, '0'),
+      f('kritisch', 'Kritisch für den Endtermin', 'ja'), f('agil', 'Läuft agil', 'ja'),
+      f('euroPlan', 'Budget geplant (€)', 'zahl', { basis: true, einheit: 'euro' }), f('euroIst', 'Budget verbraucht (€)', 'zahl', { einheit: 'euro' }),
+      f('euroErwartet', 'Budget erwartet gesamt (€)', 'zahl', { einheit: 'euro' }),
+      f('ptPlan', 'Personentage geplant', 'zahl', { basis: true, einheit: 'pt' }), f('ptIst', 'Personentage verbraucht', 'zahl', { einheit: 'pt' }),
+      f('ptErwartet', 'Personentage erwartet gesamt', 'zahl', { einheit: 'pt' }),
+      f('lieferobjekte', 'Lieferobjekte', 'lieferobjekte'),
+      f('raciA', 'Rechenschaft (A)'), f('raciC', 'Zu befragen (C)'), f('raciI', 'Zu informieren (I)'),
+      f('bestaetigt', 'Zuletzt bestätigt', 'datum', { intern: true })] },
+    meilensteine: { titel: 'Meilensteine', einzahl: 'Meilenstein', bereich: 'plan', felder: [
+      f('name', 'Meilenstein', 'text', { pflicht: true }), f('basis', 'Termin laut Baseline', 'datum', { basis: true }),
+      f('prognose', 'Prognose', 'datum'), f('ist', 'Erreicht am', 'datum'),
+      f('ende', 'Ist der Endtermin des Projekts', 'ja'),
+      f('verlauf', 'Verlauf', 'verlauf', { intern: true }), f('bestaetigt', 'Zuletzt bestätigt', 'datum', { intern: true })] },
+    aufgaben: { titel: 'Offene Punkte', einzahl: 'Offener Punkt', bereich: 'raid', felder: [
+      f('name', 'Was ist zu tun?', 'text', { pflicht: true }), f('owner', 'Wer hat es zugesagt?'), f('faellig', 'Fällig am', 'datum'),
+      w('status', 'Status', { offen: 'Offen', erledigt: 'Erledigt' }, 'offen'), f('notiz', 'Notiz', 'lang')] },
+    entscheidungen: { titel: 'Entscheidungen', einzahl: 'Entscheidung', bereich: 'raid', felder: [
+      f('name', 'Welche Frage ist zu entscheiden?', 'text', { pflicht: true }), f('owner', 'Wer entscheidet?'), f('faellig', 'Gebraucht bis', 'datum'),
+      f('optionen', 'Optionen mit Folgen', 'lang'), f('empfehlung', 'Meine Empfehlung', 'lang'), f('folge', 'Was passiert ohne Entscheidung?', 'lang'),
+      w('status', 'Status', { offen: 'Offen', erledigt: 'Entschieden' }, 'offen'), f('datum', 'Entschieden am', 'datum'), f('ergebnis', 'Ergebnis und Begründung', 'lang')] },
+    risiken: { titel: 'Risiken', einzahl: 'Risiko', bereich: 'raid', felder: [
+      f('name', 'Was könnte passieren?', 'text', { pflicht: true }), f('ursache', 'Ursache', 'lang'), f('wirkung', 'Wirkung', 'lang'),
+      f('wahrscheinlichkeit', 'Wahrscheinlichkeit (%)', 'zahl', { max: 100 }), f('tage', 'Auswirkung in Tagen', 'zahl'), f('euro', 'Auswirkung in Euro', 'zahl'),
+      f('massnahme', 'Maßnahme', 'lang'), f('owner', 'Verantwortlich'), f('faellig', 'Nächste Prüfung', 'datum'),
+      w('status', 'Status', { offen: 'Offen', eingetreten: 'Eingetreten', erledigt: 'Geschlossen' }, 'offen')] },
+    issues: { titel: 'Issues', einzahl: 'Issue', bereich: 'raid', felder: [
+      f('name', 'Welches Problem besteht?', 'text', { pflicht: true }), w('schwere', 'Schwere', STUFEN, 'mittel'), f('owner', 'Verantwortlich'),
+      f('faellig', 'Zu lösen bis', 'datum'), f('massnahme', 'Lösungsweg', 'lang'), w('status', 'Status', { offen: 'Offen', erledigt: 'Gelöst' }, 'offen')] },
+    annahmen: { titel: 'Annahmen', einzahl: 'Annahme', bereich: 'raid', felder: [
+      f('name', 'Wovon gehen wir aus?', 'text', { pflicht: true }), f('owner', 'Wer prüft?'), f('faellig', 'Zu prüfen bis', 'datum'),
+      w('status', 'Ergebnis', { offen: 'Ungeprüft', erledigt: 'Bestätigt', widerlegt: 'Widerlegt' }, 'offen'), f('notiz', 'Folge, falls falsch', 'lang')] },
+    aenderungen: { titel: 'Änderungsanträge', einzahl: 'Änderungsantrag', bereich: 'raid', felder: [
+      f('name', 'Was soll sich ändern?', 'text', { pflicht: true }), f('grund', 'Grund', 'lang'), f('tage', 'Wirkung in Tagen', 'zahl', { negativ: true }),
+      f('euro', 'Wirkung in Euro', 'zahl', { negativ: true }), f('pt', 'Wirkung in Personentagen', 'zahl', { negativ: true }), f('umfang', 'Wirkung auf den Umfang', 'lang'),
+      f('owner', 'Wer entscheidet?'), f('faellig', 'Entscheidung bis', 'datum'),
+      w('status', 'Status', { offen: 'Beantragt', genehmigt: 'Genehmigt', abgelehnt: 'Abgelehnt' }, 'offen'),
+      f('verwendet', 'In Baseline übernommen am', 'datum', { intern: true })] },
+    abhaengigkeiten: { titel: 'Abhängigkeiten', einzahl: 'Abhängigkeit', bereich: 'abhaengigkeiten', felder: [
+      f('name', 'Was wird geliefert?', 'text', { pflicht: true }), w('richtung', 'Richtung', { brauche: 'Ich brauche', schulde: 'Ich schulde' }, 'brauche'),
+      f('gegenseite', 'Anderes Projekt oder Team'), f('owner', 'Ansprechperson dort'), f('apId', 'Betroffenes Arbeitspaket', 'ap'),
+      f('bedarf', 'Gebraucht bis', 'datum'), f('prognose', 'Lieferung voraussichtlich am', 'datum'),
+      w('status', 'Status', { angefragt: 'Angefragt', zugesagt: 'Zugesagt', gefaehrdet: 'Gefährdet', geliefert: 'Geliefert', abgenommen: 'Abgenommen' }, 'angefragt'),
+      f('notiz', 'Notiz', 'lang'), f('bestaetigt', 'Zuletzt bestätigt', 'datum', { intern: true })] },
+    stakeholder: { titel: 'Stakeholder', einzahl: 'Stakeholder', bereich: 'menschen', felder: [
+      f('name', 'Person oder Gruppe', 'text', { pflicht: true }), f('rolle', 'Rolle'), w('einfluss', 'Einfluss', STUFEN, 'mittel'),
+      w('haltung', 'Haltung heute', HALTUNG, 'neutral'), w('haltungSoll', 'Haltung, die das Projekt braucht', HALTUNG, 'dafuer'),
+      f('massnahme', 'Nächster Schritt', 'lang'), f('faellig', 'Nächster Kontakt', 'datum')] },
+    kommunikation: { titel: 'Kommunikation', einzahl: 'Kommunikationsweg', bereich: 'menschen', felder: [
+      f('name', 'Format', 'text', { pflicht: true }), f('zielgruppe', 'Für wen'), f('inhalt', 'Worum es geht', 'lang'),
+      f('rhythmus', 'Rhythmus'), f('owner', 'Wer bereitet vor?'), f('faellig', 'Nächster Termin', 'datum')] },
+    wandel: { titel: 'Veränderung nach ADKAR', einzahl: 'Betroffene Gruppe', bereich: 'menschen', felder: [
+      f('name', 'Betroffene Gruppe', 'text', { pflicht: true }), f('aendert', 'Was ändert sich für sie?', 'lang'),
+      w('a1', 'Awareness: kennt den Grund', SKALA, ''), w('d', 'Desire: will mitmachen', SKALA, ''), w('k', 'Knowledge: weiß, wie es geht', SKALA, ''),
+      w('a2', 'Ability: kann es im Alltag', SKALA, ''), w('r', 'Reinforcement: bleibt dabei', SKALA, ''),
+      f('massnahme', 'Nächster Schritt', 'lang'), f('owner', 'Verantwortlich')] },
+    nutzen: { titel: 'Nutzen', einzahl: 'Nutzenziel', bereich: 'nutzen', felder: [
+      f('name', 'Welcher Nutzen soll entstehen?', 'text', { pflicht: true }), f('messgroesse', 'Messgröße mit Einheit'),
+      f('ausgang', 'Ausgangswert', 'zahl', { negativ: true }), f('ziel', 'Zielwert', 'zahl', { negativ: true }), f('istwert', 'Istwert', 'zahl', { negativ: true }),
+      f('owner', 'Verantwortlich'), f('faellig', 'Nächste Messung', 'datum')] },
+    lehren: { titel: 'Lessons Learned', einzahl: 'Lektion', bereich: 'nutzen', felder: [
+      f('name', 'Was haben wir gelernt?', 'text', { pflicht: true }), f('folge', 'Was machen wir künftig anders?', 'lang'), f('datum', 'Datum', 'datum')] },
+  };
+
+  const KOPF = [
+    f('name', 'Projektname', 'text', { pflicht: true }), f('ziel', 'Ziel: Was ist am Ende anders?', 'lang'), f('auftraggeber', 'Auftraggeber'),
+    w('vorgehen', 'Vorgehen', { hybrid: 'Hybrid', klassisch: 'Klassisch', agil: 'Agil' }, 'hybrid'),
+    f('erfolg', 'Erfolgskriterien', 'lang'), f('businessCase', 'Business Case: Warum lohnt es sich?', 'lang'),
+    w('bcStatus', 'Lohnt sich das Projekt weiterhin?', { '': 'Noch nicht geprüft', ja: 'Ja', unklar: 'Unklar', nein: 'Nein' }, ''),
+    f('tolTage', 'Toleranz Endtermin (Kalendertage)', 'zahl', { standard: 10 }),
+    f('tolEuro', 'Toleranz Budget (%)', 'zahl', { standard: 10 }), f('tolPt', 'Toleranz Personentage (%)', 'zahl', { standard: 10 }),
+    f('mitEuro', 'Euro steuern', 'ja', { standard: true }), f('mitPt', 'Personentage steuern', 'ja', { standard: true }),
+    f('pufferGelb', 'Puffer wird gelb bis (Tage)', 'zahl', { standard: 5 }), f('veraltetNach', 'Angaben veralten nach (Tage)', 'zahl', { standard: 14 }),
+    f('veraltetNah', 'Abhängigkeiten kurz vor Bedarf veralten nach (Tage)', 'zahl', { standard: 7 }),
+    f('nahFenster', '„Kurz vor Bedarf“ beginnt (Tage vorher)', 'zahl', { standard: 30 }), f('vorschau', 'Vorschau „bald fällig“ (Tage)', 'zahl', { standard: 7 }),
+    w('ampel', 'Eigene Ampel', { '': 'Noch nicht gesetzt', gruen: 'Grün', gelb: 'Gelb', rot: 'Rot' }, ''), f('ampelGrund', 'Begründung', 'lang'), f('ampelDatum', 'Ampel gesetzt am', 'datum'),
+    f('kurzfassung', 'Kurzfassung', 'lang'), f('erreicht', 'Erreicht seit dem letzten Bericht', 'lang'), f('naechstes', 'Nächste Schritte', 'lang'),
+    f('baselineFest', 'Baseline festgeschrieben am', 'datum'), f('beispiel', 'Beispielprojekt', 'ja'),
+  ];
+
+  const leerwert = (feld) => {
+    if ('standard' in feld) return feld.standard;
+    if (feld.art === 'ja') return false;
+    if (feld.art === 'datum' || feld.art === 'zahl' || feld.art === 'ap') return null;
+    if (feld.art === 'lieferobjekte' || feld.art === 'verlauf') return [];
+    return '';
+  };
+
+  let zaehler = 0;
+  const neueId = () => {
+    const c = globalThis.crypto;
+    if (c && c.getRandomValues) return Array.from(c.getRandomValues(new Uint8Array(9)), (b) => b.toString(16).padStart(2, '0')).join('');
+    return 'id' + Date.now().toString(16) + (zaehler++).toString(16);
+  };
+  const neuerEintrag = (sammlung, werte = {}) => {
+    const e = { id: neueId() };
+    for (const feld of SAMMLUNGEN[sammlung].felder) e[feld.key] = leerwert(feld);
+    return Object.assign(e, werte);
+  };
+  const neuesProjekt = (werte = {}) => {
+    const p = { id: neueId() };
+    for (const feld of KOPF) p[feld.key] = leerwert(feld);
+    for (const s of Object.keys(SAMMLUNGEN)) p[s] = [];
+    p.wochen = [];
+    p.baselineHistorie = [];
+    return Object.assign(p, werte);
+  };
+
+  /* ---------- Ampeln ---------- */
+  const RANG = { gruen: 0, grau: 1, gelb: 2, rot: 3 };
+  const schlechteste = (farben) => farben.reduce((a, b) => (RANG[b] > RANG[a] ? b : a), 'gruen');
+  const rund = (x) => Math.round(x * 1e6) / 1e6;
+
+  const ampelAbweichung = (abw, tol) => {
+    if (abw === null || abw === undefined || tol === null || tol === undefined) return 'grau';
+    if (abw <= 0) return 'gruen';
+    if (abw > tol) return 'rot';
+    return abw > tol / 2 ? 'gelb' : 'gruen';
+  };
+  // Ein verstrichener Termin ohne Vollzug gilt frühestens als heute erfüllbar.
+  const wirksam = (prognose, ist, heute) => (ist ? ist : !prognose ? null : prognose < heute ? heute : prognose);
+
+  const istVeraltet = (bestaetigt, heute, grenze) => !bestaetigt || tageZwischen(bestaetigt, heute) > grenze;
+  // Alte oder fehlende Angaben entwerten nur Grün. Gelb und Rot bleiben sichtbar.
+  const entwerte = (farbe, unsicher) => (farbe === 'gruen' && unsicher ? 'grau' : farbe);
+
+  const meilensteinStand = (p, m, heute) => {
+    const termin = wirksam(m.prognose, m.ist, heute);
+    const abw = m.basis && termin ? tageZwischen(m.basis, termin) : null;
+    const veraltet = !m.ist && istVeraltet(m.bestaetigt, heute, p.veraltetNach);
+    return { termin, abw, veraltet, verstrichen: !m.ist && !!m.prognose && m.prognose < heute,
+      farbe: entwerte(ampelAbweichung(abw, p.tolTage), veraltet) };
+  };
+
+  const zeitStand = (p, heute) => {
+    const ende = p.meilensteine.filter((m) => m.ende);
+    if (ende.length !== 1) return { farbe: 'grau', abw: null, grund: ende.length ? 'Mehrere Endtermine markiert' : 'Kein Endtermin markiert' };
+    const s = meilensteinStand(p, ende[0], heute);
+    const grund = s.abw === null ? 'Baseline oder Prognose fehlt' : s.veraltet ? 'Prognose nicht aktuell bestätigt' : '';
+    return { ...s, grund, meilenstein: ende[0] };
+  };
+
+  const budgetStand = (p, einheit, heute) => {
+    const [kPlan, kIst, kErw] = [einheit + 'Plan', einheit + 'Ist', einheit + 'Erwartet'];
+    const tol = einheit === 'euro' ? p.tolEuro : p.tolPt;
+    let plan = 0, ist = 0, erwartet = 0, fehlend = 0, veraltet = 0;
+    for (const a of p.arbeitspakete) {
+      ist += a[kIst] ?? 0;
+      if (a[kPlan] === null || a[kErw] === null) { fehlend++; continue; }
+      plan += a[kPlan];
+      erwartet += Math.max(a[kErw], a[kIst] ?? 0);
+      if (a.fortschritt !== '100' && istVeraltet(a.bestaetigt, heute, p.veraltetNach)) veraltet++;
+    }
+    const vollstaendig = p.arbeitspakete.length - fehlend;
+    if (!vollstaendig) return { farbe: 'grau', plan: null, ist, erwartet: null, pct: null, fehlend, veraltet, grund: 'Noch keine vollständigen Werte' };
+    const diff = rund(erwartet - plan);
+    const pct = plan > 0 ? rund((diff / plan) * 100) : null;
+    let farbe;
+    if (tol === null) farbe = 'grau';
+    else if (plan > 0) farbe = ampelAbweichung(pct, tol);
+    else farbe = diff > 0 ? 'rot' : 'gruen';
+    const grund = fehlend ? `${fehlend} Arbeitspaket(e) ohne vollständige Werte` : veraltet ? `${veraltet} Arbeitspaket(e) nicht aktuell bestätigt` : '';
+    return { farbe: entwerte(farbe, fehlend > 0 || veraltet > 0), plan, ist, erwartet, diff, pct, fehlend, veraltet, grund };
+  };
+
+  const abhaengigkeitStand = (p, a, heute) => {
+    const fertig = a.status === 'geliefert' || a.status === 'abgenommen';
+    if (fertig) return { fertig, puffer: null, farbe: 'gruen', veraltet: false, gruende: a.status === 'geliefert' ? ['Abnahme steht aus'] : [] };
+    const termin = wirksam(a.prognose, null, heute);
+    const puffer = a.bedarf && termin ? tageZwischen(termin, a.bedarf) : null;
+    const nah = !!a.bedarf && tageZwischen(heute, a.bedarf) <= p.nahFenster;
+    const veraltet = istVeraltet(a.bestaetigt, heute, nah ? Math.min(p.veraltetNah, p.veraltetNach) : p.veraltetNach);
+    const ap = p.arbeitspakete.find((x) => x.id === a.apId);
+    const gruende = [];
+    let farbe = 'gruen';
+    const setze = (neu, grund) => { if (RANG[neu] > RANG[farbe]) farbe = neu; gruende.push(grund); };
+    if (puffer === null) setze('grau', 'Bedarfstermin oder Prognose fehlt');
+    else if (puffer < 0) setze(a.richtung === 'brauche' && ap && ap.kritisch ? 'rot' : 'gelb', `${-puffer} Tage zu spät`);
+    else if (puffer <= p.pufferGelb) setze('gelb', `nur ${puffer} Tage Puffer`);
+    if (a.status === 'gefaehrdet') setze('gelb', 'als gefährdet gemeldet');
+    if (a.status === 'angefragt' && nah) setze('gelb', 'kurz vor Bedarf noch nicht zugesagt');
+    if (veraltet) { gruende.push('nicht aktuell bestätigt'); farbe = entwerte(farbe, true); }
+    return { fertig, puffer, farbe, veraltet, gruende };
+  };
+
+  const apUeberfaellig = (a, heute) => a.fortschritt !== '100' && !!a.endeP && a.endeP < heute;
+  const faelligOffen = (e, heute) => e.status === 'offen' && !!e.faellig && e.faellig < heute;
+
+  /* ---------- Daten-Ampel ---------- */
+  const lage = (p, heute) => {
+    const zeit = zeitStand(p, heute);
+    const teile = [{ name: 'Endtermin', farbe: zeit.farbe }];
+    const euro = p.mitEuro ? budgetStand(p, 'euro', heute) : null;
+    const pt = p.mitPt ? budgetStand(p, 'pt', heute) : null;
+    if (euro) teile.push({ name: 'Budget', farbe: euro.farbe });
+    if (pt) teile.push({ name: 'Personentage', farbe: pt.farbe });
+    const ausloeser = [];
+    const melde = (farbe, text) => ausloeser.push({ farbe, text });
+    if (p.bcStatus === 'nein') melde('rot', 'Der Business Case trägt nicht mehr');
+    if (p.bcStatus === 'unklar') melde('gelb', 'Der Business Case ist unklar');
+    for (const m of p.meilensteine) {
+      if (!m.ende && !m.ist && meilensteinStand(p, m, heute).farbe === 'rot') melde('gelb', `Meilenstein „${m.name}“ reißt die Toleranz`);
+    }
+    for (const a of p.arbeitspakete) {
+      if (a.kritisch && apUeberfaellig(a, heute)) melde('gelb', `Kritisches Arbeitspaket „${a.name}“ ist überfällig`);
+      else if (a.fortschritt !== '100' && istVeraltet(a.bestaetigt, heute, p.veraltetNach)) melde('grau', `Arbeitspaket „${a.name}“ ist nicht aktuell bestätigt`);
+    }
+    for (const i of p.issues) if (i.schwere === 'hoch' && faelligOffen(i, heute)) melde('gelb', `Schweres Issue „${i.name}“ ist überfällig`);
+    for (const e of p.entscheidungen) if (faelligOffen(e, heute)) melde('gelb', `Entscheidung „${e.name}“ ist überfällig`);
+    for (const ph of p.phasen) {
+      if (ph.status === 'abgelehnt') melde('rot', `Freigabe „${ph.name}“ wurde abgelehnt`);
+      else if (ph.status === 'offen' && ph.geplant && ph.geplant < heute) melde('gelb', `Freigabe „${ph.name}“ ist überfällig`);
+    }
+    for (const a of p.abhaengigkeiten) {
+      const s = abhaengigkeitStand(p, a, heute);
+      if (!s.fertig && s.farbe !== 'gruen') melde(s.farbe, `Abhängigkeit „${a.name}“: ${s.gruende.join(', ')}`);
+    }
+    const farbe = schlechteste([...teile.map((t) => t.farbe), ...ausloeser.map((a) => a.farbe)]);
+    ausloeser.sort((a, b) => RANG[b.farbe] - RANG[a.farbe]);
+    const luecken = teile.filter((t) => t.farbe === 'grau').length + ausloeser.filter((a) => a.farbe === 'grau').length;
+    return { farbe, zeit, euro, pt, teile, ausloeser, luecken, abweichend: !!p.ampel && p.ampel !== farbe };
+  };
+
+  const fortschritt = (p) => {
+    if (!p.arbeitspakete.length) return null;
+    const gewichtet = p.arbeitspakete.every((a) => a.ptPlan > 0);
+    let summe = 0, gewicht = 0;
+    for (const a of p.arbeitspakete) { const g = gewichtet ? a.ptPlan : 1; summe += g * Number(a.fortschritt); gewicht += g; }
+    return { wert: Math.round(summe / gewicht), gewichtet };
+  };
+
+  /* ---------- Risiken ---------- */
+  const risikoStand = (p, r) => {
+    const anteil = r.wahrscheinlichkeit === null ? null : r.wahrscheinlichkeit / 100;
+    const plan = p.arbeitspakete.reduce((s, a) => s + (a.euroPlan ?? 0), 0);
+    const sprengt = [];
+    if (p.tolTage !== null && r.tage !== null && r.tage > p.tolTage) sprengt.push('Termin');
+    if (p.mitEuro && p.tolEuro !== null && plan > 0 && r.euro !== null && rund(r.euro) > rund((plan * p.tolEuro) / 100)) sprengt.push('Budget');
+    return { erwTage: anteil === null || r.tage === null ? null : rund(anteil * r.tage), erwEuro: anteil === null || r.euro === null ? null : rund(anteil * r.euro), sprengt };
+  };
+  const sortiereRisiken = (p, nach = 'tage') => {
+    const k = nach === 'euro' ? 'erwEuro' : 'erwTage';
+    return p.risiken.map((r) => ({ r, s: risikoStand(p, r) }))
+      .sort((a, b) => (a.r.status === 'erledigt') - (b.r.status === 'erledigt') || (b.s[k] ?? -1) - (a.s[k] ?? -1));
+  };
+
+  const nutzenGrad = (n) => (n.ausgang === null || n.ziel === null || n.istwert === null || n.ziel === n.ausgang)
+    ? null : Math.round(((n.istwert - n.ausgang) / (n.ziel - n.ausgang)) * 100);
+  const ADKAR = [['a1', 'Awareness'], ['d', 'Desire'], ['k', 'Knowledge'], ['a2', 'Ability'], ['r', 'Reinforcement']];
+  // Erste Stufe mit 3 oder weniger ist die Stelle, an der die Gruppe hängt.
+  const adkarHuerde = (g) => { for (const [k, n] of ADKAR) { if (g[k] === '') return 'Bewertung fehlt'; if (Number(g[k]) <= 3) return n; } return 'Keine'; };
+
+  /* ---------- Aufmerksamkeitsliste ---------- */
+  const GRUPPEN = ['Toleranz gerissen', 'Lieferung zu spät', 'Überfällig', 'Bald fällig', 'Angaben prüfen'];
+  const aufmerksamkeit = (p, heute) => {
+    const liste = [];
+    const l = lage(p, heute);
+    const neu = (gruppe, sammlung, e, text, datum, owner) => liste.push({ gruppe, sammlung, id: e ? e.id : null, titel: e ? e.name : '', text, datum: datum || null, owner: owner || '' });
+    if (l.zeit.farbe === 'rot') neu(0, 'meilensteine', l.zeit.meilenstein, `Endtermin ${l.zeit.abw} Tage über Baseline, erlaubt sind ${p.tolTage}`, l.zeit.termin);
+    for (const [k, name] of [['euro', 'Budget'], ['pt', 'Personentage']]) {
+      if (l[k] && l[k].farbe === 'rot') liste.push({ gruppe: 0, sammlung: 'arbeitspakete', id: null, titel: name, text: l[k].pct === null ? 'Aufwand ohne geplantes Budget' : `${String(l[k].pct.toFixed(1)).replace('.', ',')} % über Plan`, datum: null, owner: '' });
+    }
+    for (const a of p.abhaengigkeiten) {
+      const s = abhaengigkeitStand(p, a, heute);
+      if (a.status === 'geliefert') { neu(4, 'abhaengigkeiten', a, 'Geliefert, Abnahme steht aus', a.bedarf, a.owner); continue; }
+      if (s.fertig) continue;
+      if (s.puffer !== null && s.puffer < 0) neu(1, 'abhaengigkeiten', a, `${a.richtung === 'schulde' ? 'Meine Lieferung' : 'Lieferung'} ${-s.puffer} Tage nach Bedarf`, a.bedarf, a.owner);
+      else if (s.gruende.length) neu(s.farbe === 'gelb' ? 3 : 4, 'abhaengigkeiten', a, s.gruende.join(', '), a.bedarf, a.owner);
+    }
+    const termin = (sammlung, e, datum, wort, owner) => {
+      if (!datum) return false;
+      const t = tageZwischen(heute, datum);
+      if (t < 0) neu(2, sammlung, e, `${wort}, seit ${-t} Tag${t === -1 ? '' : 'en'} überfällig`, datum, owner);
+      else if (t <= p.vorschau) neu(3, sammlung, e, `${wort} ${t === 0 ? 'heute' : t === 1 ? 'morgen' : `in ${t} Tagen`}`, datum, owner);
+      else return false;
+      return true;
+    };
+    for (const a of p.arbeitspakete) {
+      if (a.fortschritt === '100') continue;
+      const da = termin('arbeitspakete', a, a.endeP, 'Arbeitspaket endet', a.owner);
+      if (!da && istVeraltet(a.bestaetigt, heute, p.veraltetNach)) neu(4, 'arbeitspakete', a, a.bestaetigt ? `Stand ist ${tageZwischen(a.bestaetigt, heute)} Tage alt` : 'Stand noch nie bestätigt', null, a.owner);
+    }
+    for (const m of p.meilensteine) {
+      if (m.ist) continue;
+      const s = meilensteinStand(p, m, heute);
+      if (!m.ende && s.farbe === 'rot') neu(0, 'meilensteine', m, `${s.abw} Tage über Baseline, erlaubt sind ${p.tolTage}`, s.termin);
+      const da = termin('meilensteine', m, m.prognose, 'Meilenstein');
+      if (!da && s.veraltet) neu(4, 'meilensteine', m, 'Prognose nicht aktuell bestätigt');
+    }
+    for (const [s, wort] of [['entscheidungen', 'Entscheidung'], ['aufgaben', 'Zugesagt'], ['issues', 'Lösung'], ['risiken', 'Risikoprüfung'], ['annahmen', 'Prüfung'], ['aenderungen', 'Entscheidung']])
+      for (const e of p[s]) {
+        if (e.status !== 'offen') { if (e.status === 'widerlegt' || e.status === 'eingetreten') neu(4, s, e, e.status === 'widerlegt' ? 'Annahme widerlegt, Folgen klären' : 'Risiko eingetreten, als Issue führen', null, e.owner); continue; }
+        if (!e.faellig) neu(4, s, e, 'Ohne Termin', null, e.owner); else termin(s, e, e.faellig, wort, e.owner);
+      }
+    for (const e of p.phasen) if (e.status === 'offen') termin('phasen', e, e.geplant, 'Freigabe');
+    for (const [s, wort] of [['stakeholder', 'Kontakt'], ['kommunikation', 'Termin'], ['nutzen', 'Messung']]) for (const e of p[s]) termin(s, e, e.faellig, wort, s === 'stakeholder' ? '' : e.owner);
+    const hinweis = (titel, text, bereich) => liste.push({ gruppe: 4, sammlung: null, bereich, id: null, titel, text, datum: null, owner: '' });
+    if (l.zeit.abw === null) hinweis('Endtermin', l.zeit.grund, 'plan');
+    if (!p.baselineFest) hinweis('Baseline', 'Noch nicht festgeschrieben', 'plan');
+    if (p.bcStatus === '') hinweis('Business Case', 'Noch nicht geprüft', 'nutzen');
+    if (!p.ampel) hinweis('Eigene Ampel', 'Noch nicht gesetzt', 'woche');
+    return liste.sort((a, b) => a.gruppe - b.gruppe || (a.datum || '9999').localeCompare(b.datum || '9999') || a.titel.localeCompare(b.titel, 'de'));
+  };
+
+  /* ---------- Schreibregeln ---------- */
+  // Deutsche Schreibweise: 1.234,5 und 1.500 (Tausenderpunkt), dazu 1.5 als Dezimalzahl. Ungültiges ergibt NaN.
+  const liesZahl = (t) => {
+    const s = String(t).replace(/[\s\u00A0€%]/g, '');
+    if (s === '') return null;
+    if (/^[+-]?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/.test(s)) return Number(s.replaceAll('.', '').replace(',', '.'));
+    return /^[+-]?\d+\.\d+$/.test(s) ? Number(s) : NaN;
+  };
+  const pruefeEintrag = (p, sammlung, e) => {
+    const fehler = {};
+    for (const feld of SAMMLUNGEN[sammlung].felder) {
+      const v = e[feld.key];
+      if (feld.pflicht && !String(v).trim()) fehler[feld.key] = 'Bitte ausfüllen.';
+      if (feld.art === 'zahl' && v !== null) {
+        if (!Number.isFinite(v)) fehler[feld.key] = 'Bitte eine Zahl eingeben.';
+        else if (v < 0 && !feld.negativ) fehler[feld.key] = 'Bitte keinen negativen Wert eingeben.';
+        else if (feld.max !== undefined && v > feld.max) fehler[feld.key] = `Höchstens ${feld.max}.`;
+      }
+      if (feld.art === 'datum' && v !== null && !istDatum(v)) fehler[feld.key] = 'Bitte ein gültiges Datum eingeben.';
+    }
+    if (sammlung === 'arbeitspakete') {
+      if (e.startP && e.endeP && e.endeP < e.startP) fehler.endeP = 'Das Ende liegt vor dem Start.';
+      if (e.startB && e.endeB && e.endeB < e.startB) fehler.endeB = 'Das Ende liegt vor dem Start.';
+      if (e.fortschritt === '100' && (!e.lieferobjekte.length || e.lieferobjekte.some((x) => !x.abgenommen)))
+        fehler.fortschritt = '100 % geht erst, wenn mindestens ein Lieferobjekt erfasst ist und alle abgenommen sind.';
+      for (const k of ['euro', 'pt']) if (e[k + 'Ist'] !== null && e[k + 'Erwartet'] !== null && e[k + 'Erwartet'] < e[k + 'Ist']) fehler[k + 'Erwartet'] = 'Der erwartete Gesamtwert liegt unter dem bereits verbrauchten.';
+    }
+    if (sammlung === 'meilensteine' && e.ende && p.meilensteine.some((m) => m.ende && m.id !== e.id)) fehler.ende = 'Es gibt bereits einen Endtermin. Bitte dort zuerst abwählen.';
+    if (p.baselineFest && SAMMLUNGEN[sammlung].felder.some((x) => x.basis)) {
+      const alt = p[sammlung].find((x) => x.id === e.id);
+      for (const feld of SAMMLUNGEN[sammlung].felder) if (feld.basis && (alt ? alt[feld.key] : null) !== e[feld.key]) fehler[feld.key] = 'Die Baseline ist festgeschrieben. Änderung nur über einen genehmigten Änderungsantrag.';
+    }
+    return fehler;
+  };
+  const loeschHindernis = (p, sammlung, id) => {
+    const e = p[sammlung].find((x) => x.id === id);
+    if (!e) return 'Der Eintrag ist nicht mehr vorhanden.';
+    if (p.baselineFest && SAMMLUNGEN[sammlung].felder.some((x) => x.basis && e[x.key] !== null)) return 'Der Eintrag gehört zur festgeschriebenen Baseline. Öffne sie zuerst über einen genehmigten Änderungsantrag.';
+    if (sammlung === 'arbeitspakete' && p.abhaengigkeiten.some((a) => a.apId === id)) return 'Eine Abhängigkeit verweist auf dieses Arbeitspaket. Ordne sie zuerst um.';
+    if (sammlung === 'aenderungen' && e.verwendet) return 'Dieser Antrag hat die Baseline geändert und bleibt als Nachweis erhalten.';
+    return '';
+  };
+  const basisKopie = (p) => ({
+    arbeitspakete: p.arbeitspakete.map(({ id, name, startB, endeB, euroPlan, ptPlan }) => ({ id, name, startB, endeB, euroPlan, ptPlan })),
+    meilensteine: p.meilensteine.map(({ id, name, basis }) => ({ id, name, basis })),
+  });
+  const schreibeBaselineFest = (p, heute) => {
+    if (p.baselineFest) return 'Die Baseline ist bereits festgeschrieben.';
+    if (p.meilensteine.filter((m) => m.ende).length !== 1) return 'Markiere zuerst genau einen Meilenstein als Endtermin.';
+    if (p.meilensteine.some((m) => !m.basis)) return 'Jeder Meilenstein braucht einen Baseline-Termin.';
+    if (!p.arbeitspakete.length) return 'Lege zuerst Arbeitspakete an.';
+    if (p.arbeitspakete.some((a) => !a.startB || !a.endeB)) return 'Jedes Arbeitspaket braucht Start und Ende in der Baseline.';
+    if (p.mitEuro && p.arbeitspakete.some((a) => a.euroPlan === null)) return 'Jedes Arbeitspaket braucht ein geplantes Budget. Null ist erlaubt.';
+    if (p.mitPt && p.arbeitspakete.some((a) => a.ptPlan === null)) return 'Jedes Arbeitspaket braucht geplante Personentage. Null ist erlaubt.';
+    p.baselineFest = heute;
+    return '';
+  };
+  const oeffneBaseline = (p, antragId, heute) => {
+    const a = p.aenderungen.find((x) => x.id === antragId);
+    if (!p.baselineFest) return 'Die Baseline ist nicht festgeschrieben.';
+    if (!a || a.status !== 'genehmigt' || a.verwendet) return 'Dafür ist ein genehmigter, noch nicht verwendeter Änderungsantrag nötig.';
+    p.baselineHistorie.push({ festgeschrieben: p.baselineFest, geoeffnet: heute, antrag: a.name, stand: basisKopie(p) });
+    a.verwendet = heute;
+    p.baselineFest = null;
+    return '';
+  };
+  const schliesseWoche = (p, heute) => {
+    const l = lage(p, heute);
+    const stand = { datum: heute, daten: l.farbe, eigene: p.ampel, abwTage: l.zeit.abw, euroPct: l.euro ? l.euro.pct : null, ptPct: l.pt ? l.pt.pct : null, fortschritt: fortschritt(p)?.wert ?? null };
+    p.wochen = [...p.wochen.filter((x) => x.datum !== heute), stand].sort((a, b) => a.datum.localeCompare(b.datum));
+    for (const m of p.meilensteine) {
+      const t = wirksam(m.prognose, m.ist, heute);
+      if (t) m.verlauf = [...m.verlauf.filter((x) => x.datum !== heute), { datum: heute, prognose: t }].sort((a, b) => a.datum.localeCompare(b.datum));
+    }
+    return stand;
+  };
+
+  /* ---------- Import und Export ---------- */
+  class Importfehler extends Error {}
+  const objekt = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const lies = (feld, v, ort) => {
+    const falsch = (warum) => { throw new Importfehler(`${ort}, Feld „${feld.label}“: ${warum}`); };
+    if (v === undefined) return leerwert(feld);
+    if (feld.art === 'text' || feld.art === 'lang') return typeof v === 'string' ? v : falsch('Text erwartet');
+    if (feld.art === 'ap') return v === null || typeof v === 'string' ? v : falsch('Verweis erwartet');
+    if (feld.art === 'ja') return typeof v === 'boolean' ? v : falsch('Ja oder Nein erwartet');
+    if (feld.art === 'datum') return v === null || istDatum(v) ? v : falsch('kein gültiges Datum');
+    if (feld.art === 'zahl') return v === null || (typeof v === 'number' && Number.isFinite(v) && (feld.negativ || v >= 0) && (feld.max === undefined || v <= feld.max)) ? v : falsch('keine gültige Zahl');
+    if (feld.art === 'wahl') return typeof v === 'string' && Object.hasOwn(feld.optionen, v) ? v : falsch('unbekannter Wert');
+    if (!Array.isArray(v)) falsch('Liste erwartet');
+    if (feld.art === 'lieferobjekte') return v.map((x) => (objekt(x) && typeof x.name === 'string' && typeof x.kriterium === 'string' && typeof x.abgenommen === 'boolean' ? { name: x.name, kriterium: x.kriterium, abgenommen: x.abgenommen } : falsch('Lieferobjekt ist unvollständig')));
+    return v.map((x) => (objekt(x) && istDatum(x.datum) && istDatum(x.prognose) ? { datum: x.datum, prognose: x.prognose } : falsch('Verlauf ist ungültig')));
+  };
+  const zahlOderNull = (v) => v === null || (typeof v === 'number' && Number.isFinite(v));
+  const liesProjekt = (roh, nr) => {
+    const ort = `Projekt ${nr}`;
+    if (!objekt(roh) || typeof roh.id !== 'string' || !roh.id) throw new Importfehler(`${ort}: Aufbau oder Kennung fehlt`);
+    const p = { id: roh.id };
+    for (const feld of KOPF) p[feld.key] = lies(feld, roh[feld.key], ort);
+    if (!p.name.trim()) throw new Importfehler(`${ort}: Name fehlt`);
+    for (const [s, def] of Object.entries(SAMMLUNGEN)) {
+      const quelle = roh[s] ?? [];
+      if (!Array.isArray(quelle)) throw new Importfehler(`${ort}: „${def.titel}“ ist keine Liste`);
+      const ids = new Set();
+      p[s] = quelle.map((e, i) => {
+        const o = `${ort}, ${def.einzahl} ${i + 1}`;
+        if (!objekt(e) || typeof e.id !== 'string' || !e.id || ids.has(e.id)) throw new Importfehler(`${o}: Kennung fehlt oder ist doppelt`);
+        ids.add(e.id);
+        const neu = { id: e.id };
+        for (const feld of def.felder) neu[feld.key] = lies(feld, e[feld.key], o);
+        return neu;
+      });
+    }
+    for (const a of p.abhaengigkeiten) if (a.apId !== null && !p.arbeitspakete.some((x) => x.id === a.apId)) throw new Importfehler(`${ort}: Abhängigkeit „${a.name}“ verweist auf ein fehlendes Arbeitspaket`);
+    const farben = ['', 'gruen', 'gelb', 'rot', 'grau'];
+    p.wochen = (Array.isArray(roh.wochen) ? roh.wochen : []).map((x) => {
+      if (!objekt(x) || !istDatum(x.datum) || !farben.includes(x.daten) || !farben.includes(x.eigene) || ![x.abwTage, x.euroPct, x.ptPct, x.fortschritt].every(zahlOderNull)) throw new Importfehler(`${ort}: Wochenstand ist ungültig`);
+      return { datum: x.datum, daten: x.daten, eigene: x.eigene, abwTage: x.abwTage, euroPct: x.euroPct, ptPct: x.ptPct, fortschritt: x.fortschritt };
+    });
+    p.baselineHistorie = (Array.isArray(roh.baselineHistorie) ? roh.baselineHistorie : []).map((x) => {
+      if (!objekt(x) || !istDatum(x.festgeschrieben) || !istDatum(x.geoeffnet) || typeof x.antrag !== 'string' || !objekt(x.stand) || !Array.isArray(x.stand.arbeitspakete) || !Array.isArray(x.stand.meilensteine)) throw new Importfehler(`${ort}: Baseline-Historie ist ungültig`);
+      return structuredClone(x);
+    });
+    return p;
+  };
+  const exportiere = (projekte, zeitpunkt) => JSON.stringify({ format: FORMAT, version: VERSION, exportiert: zeitpunkt, projekte }, null, 1);
+  const importiere = (text) => {
+    let d;
+    try { d = JSON.parse(text); } catch { throw new Importfehler('Die Datei ist kein gültiges JSON.'); }
+    if (!objekt(d) || d.format !== FORMAT) throw new Importfehler('Das ist keine Sicherung aus dem PM-Cockpit.');
+    if (d.version !== VERSION) throw new Importfehler(`Version ${d.version} wird nicht unterstützt, erwartet wird ${VERSION}.`);
+    if (!Array.isArray(d.projekte)) throw new Importfehler('Die Projektliste fehlt.');
+    const projekte = d.projekte.map((p, i) => liesProjekt(p, i + 1));
+    if (new Set(projekte.map((p) => p.id)).size !== projekte.length) throw new Importfehler('Ein Projekt kommt doppelt vor.');
+    return projekte;
+  };
+
+  const csv = (p, sammlung) => {
+    const felder = SAMMLUNGEN[sammlung].felder.filter((x) => x.art !== 'verlauf');
+    const zelle = (feld, v) => {
+      let t;
+      if (v === null || v === '') return '';
+      if (feld.art === 'zahl') return String(v).replace('.', ',');
+      if (feld.art === 'ja') return v ? 'Ja' : 'Nein';
+      if (feld.art === 'wahl') t = feld.optionen[v];
+      else if (feld.art === 'ap') t = p.arbeitspakete.find((a) => a.id === v)?.name ?? '';
+      else if (feld.art === 'lieferobjekte') t = v.map((x) => `${x.name} (${x.abgenommen ? 'abgenommen' : 'offen'})`).join(' | ');
+      else t = String(v);
+      if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; // verhindert, dass Excel Text als Formel ausführt
+      return /[;"\r\n]/.test(t) ? '"' + t.replaceAll('"', '""') + '"' : t;
+    };
+    return '\uFEFF' + [felder.map((x) => zelle({ art: 'text' }, x.label)).join(';'), ...p[sammlung].map((e) => felder.map((x) => zelle(x, e[x.key])).join(';'))].join('\r\n');
+  };
+
+  return { FORMAT, VERSION, SAMMLUNGEN, KOPF, RANG, GRUPPEN, ADKAR, Importfehler, istDatum, tageZwischen, plusTage, neueId, neuerEintrag, neuesProjekt,
+    ampelAbweichung, wirksam, schlechteste, meilensteinStand, zeitStand, budgetStand, abhaengigkeitStand, apUeberfaellig, lage, fortschritt, risikoStand, sortiereRisiken,
+    nutzenGrad, adkarHuerde, aufmerksamkeit, liesZahl, pruefeEintrag, loeschHindernis, schreibeBaselineFest, oeffneBaseline, schliesseWoche, exportiere, importiere, csv };
+})();
+if (typeof module !== 'undefined') module.exports = Engine;
+</script>
+<script>// Frei erfundenes Beispielprojekt. Alle Termine liegen relativ zum heutigen Tag.
+const beispielProjekt = (heute) => {
+  const t = (n) => Engine.plusTage(heute, n);
+  const E = Engine.neuerEintrag;
+  const ap = (name, owner, sB, eB, sP, eP, fortschritt, kritisch, euro, pt, lo, mehr = {}) => E('arbeitspakete', { name, owner, startB: t(sB), endeB: t(eB), startP: t(sP), endeP: t(eP), fortschritt, kritisch,
+    euroPlan: euro[0], euroIst: euro[1], euroErwartet: euro[2], ptPlan: pt[0], ptIst: pt[1], ptErwartet: pt[2], lieferobjekte: lo.map(([n, k, a]) => ({ name: n, kriterium: k, abgenommen: a })), bestaetigt: t(-2), ...mehr });
+  const a1 = ap('Anforderungen', 'Fachbereich', -120, -60, -120, -55, '100', true, [40000, 43000, 43000], [60, 66, 66], [['Anforderungskatalog', 'Vom Fachbereich freigegeben', true]]);
+  const a2 = ap('Portal entwickeln', 'Team Entwicklung', -60, 40, -55, 48, '50', true, [220000, 118000, 236000], [380, 205, 410], [['Antragsstrecke', 'Alle Pflichtfälle getestet', true], ['Statusanzeige', 'Alle Pflichtfälle getestet', false]], { agil: true });
+  const a3 = ap('Schnittstelle zur Stammdatenbank', 'Team Integration', -30, 25, -25, 30, '25', true, [60000, 14000, 62000], [90, 22, 95], [['Schnittstelle', 'Lasttest bestanden', false]]);
+  const a4 = ap('Schulung und Einführung', 'Change-Team', 20, 80, 20, 80, '0', false, [45000, 0, 45000], [70, 0, 70], [['Schulungsunterlagen', 'Pilotgruppe versteht sie ohne Hilfe', false]]);
+  const ms = (name, basis, prognose, ist, ende, verlauf) => E('meilensteine', { name, basis: t(basis), prognose: t(prognose), ist: ist === null ? null : t(ist), ende, bestaetigt: t(-2), verlauf: verlauf.map(([d, p]) => ({ datum: t(d), prognose: t(p) })) });
+  const p = Engine.neuesProjekt({
+    name: 'Beispiel: Kundenportal', beispiel: true, auftraggeber: 'Bereichsleitung Service', ziel: 'Kundinnen und Kunden stellen Anträge online und sehen den Stand jederzeit selbst.',
+    erfolg: '60 % der Anträge kommen online. Die Bearbeitung dauert im Mittel höchstens drei Tage.', businessCase: 'Weniger Rückfragen und kürzere Bearbeitung entlasten den Service dauerhaft.', bcStatus: 'ja',
+    baselineFest: t(-115), ampel: 'gruen', ampelGrund: 'Entwicklung läuft stabil, der Pilot ist vorbereitet.', ampelDatum: t(-2),
+    kurzfassung: 'Die Entwicklung ist zur Hälfte fertig. Der Endtermin rückt um acht Tage nach hinten, weil die Stammdaten später kommen.',
+    erreicht: 'Die Antragsstrecke ist abgenommen.', naechstes: 'Liefertermin der Stammdaten verbindlich klären und den Piloten vorbereiten.',
+    arbeitspakete: [a1, a2, a3, a4],
+    meilensteine: [ms('Anforderungen freigegeben', -60, -55, -55, false, [[-84, -60], [-70, -57]]), ms('Pilot startet', 45, 53, null, false, [[-28, 45], [-21, 47], [-14, 50], [-7, 53]]), ms('Portal ist live', 90, 98, null, true, [[-28, 90], [-21, 92], [-14, 95], [-7, 98]])],
+    phasen: [E('phasen', { name: 'Konzept', geplant: t(-60), status: 'freigegeben', datum: t(-54) }), E('phasen', { name: 'Umsetzung', geplant: t(45), notiz: 'Pilotumfang getestet, Support ist bereit' }), E('phasen', { name: 'Einführung', geplant: t(90) })],
+    aufgaben: [E('aufgaben', { name: 'Testdaten bereitstellen', owner: 'Datenteam', faellig: t(-3) }), E('aufgaben', { name: 'Teilnehmende für den Piloten benennen', owner: 'Service', faellig: t(5) })],
+    entscheidungen: [E('entscheidungen', { name: 'Pilot mit einer oder zwei Regionen?', owner: 'Lenkungskreis', faellig: t(4), optionen: 'Eine Region: weniger Risiko, weniger Erkenntnisse.\nZwei Regionen: mehr Erkenntnisse, zehn zusätzliche Personentage.', empfehlung: 'Mit einer Region starten.', folge: 'Der Pilotstart verschiebt sich.' })],
+    risiken: [E('risiken', { name: 'Stammdaten kommen später als zugesagt', ursache: 'Das liefernde Projekt ist ausgelastet', wirkung: 'Der Pilot verschiebt sich', wahrscheinlichkeit: 50, tage: 14, euro: 18000, massnahme: 'Pilot mit einem Datenauszug ermöglichen', owner: 'Team Integration', faellig: t(6) }),
+      E('risiken', { name: 'Sicherheitsprüfung findet schwere Mängel', wahrscheinlichkeit: 10, tage: 40, euro: 60000, massnahme: 'Vorabprüfung der Anmeldung', owner: 'Team Entwicklung', faellig: t(12) })],
+    issues: [E('issues', { name: 'Testumgebung fällt häufig aus', schwere: 'mittel', owner: 'Betrieb', faellig: t(3), massnahme: 'Eigene Umgebung für das Projekt' })],
+    annahmen: [E('annahmen', { name: 'Die Anmeldung läuft über das bestehende Kundenkonto', owner: 'Architektur', faellig: t(10) })],
+    aenderungen: [E('aenderungen', { name: 'Dokumente im Portal hochladen', grund: 'Wunsch aus dem Fachbereich', tage: 12, euro: 25000, pt: 40, owner: 'Lenkungskreis', faellig: t(14) })],
+    abhaengigkeiten: [E('abhaengigkeiten', { name: 'Bereinigte Stammdaten', richtung: 'brauche', gegenseite: 'Projekt Stammdaten', owner: 'Projektleitung Stammdaten', apId: a3.id, bedarf: t(20), prognose: t(18), status: 'zugesagt', bestaetigt: t(-4) }),
+      E('abhaengigkeiten', { name: 'Schnittstellenbeschreibung', richtung: 'schulde', gegenseite: 'Projekt Mobile App', owner: 'Projektleitung App', apId: a3.id, bedarf: t(40), prognose: t(28), status: 'zugesagt', bestaetigt: t(-3) })],
+    stakeholder: [E('stakeholder', { name: 'Leitung Service', rolle: 'Nutzt das Ergebnis', einfluss: 'hoch', haltung: 'dafuer', haltungSoll: 'treiber', massnahme: 'Als Fürsprecher für den Piloten gewinnen', faellig: t(6) }), E('stakeholder', { name: 'Regionalteams', rolle: 'Arbeiten mit dem Portal', einfluss: 'mittel', haltung: 'skeptisch', haltungSoll: 'dafuer', massnahme: 'Früh testen lassen', faellig: t(9) })],
+    kommunikation: [E('kommunikation', { name: 'Lenkungskreis', zielgruppe: 'Auftraggeber und Bereichsleitungen', rhythmus: 'Alle vier Wochen', owner: 'Projektleitung', faellig: t(11) })],
+    wandel: [E('wandel', { name: 'Regionalteams', aendert: 'Anträge kommen digital statt per Post.', a1: '4', d: '2', k: '1', a2: '1', r: '', massnahme: 'Nutzen am eigenen Fall zeigen', owner: 'Change-Team' })],
+    nutzen: [E('nutzen', { name: 'Schnellere Bearbeitung', messgroesse: 'Tage je Antrag', ausgang: 8, ziel: 3, istwert: 8, owner: 'Leitung Service', faellig: t(120) })],
+    wochen: [[-28, 'gruen', 0, 1, 12], [-21, 'gruen', 2, 2.5, 18], [-14, 'gruen', 5, 3.8, 25], [-7, 'gelb', 8, 5.7, 37]].map(([d, daten, abwTage, euroPct, fortschritt]) => ({ datum: t(d), daten, eigene: 'gruen', abwTage, euroPct, ptPct: euroPct, fortschritt })),
+  });
+  return p;
+};
+</script>
+<script>(() => {
+  'use strict';
+  const E = Engine, S = E.SAMMLUNGEN;
+  const DATEN = 'pm-cockpit/daten', META = 'pm-cockpit/meta';
+
+  /* ---------- Hilfen ---------- */
+  // Baut Elemente ohne innerHTML, damit eingegebener Text nie als Code wirkt.
+  const h = (tag, attr, ...kinder) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attr || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (k === 'class') el.className = v;
+      else if (k === 'style') el.style.cssText = v;
+      else if (k === 'value') el.value = v;
+      else if (k === 'checked') el.checked = true;
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const x of kinder.flat(Infinity)) if (x !== null && x !== undefined && x !== false) el.append(x);
+    if (tag === 'select' && attr && 'value' in attr) el.value = attr.value;
+    return el;
+  };
+  const knopf = (text, onclick, art = '', mehr = {}) => h('button', { type: 'button', class: `knopf ${art}`, onclick, ...mehr }, text);
+  const heute = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const datum = (s) => (s ? `${s.slice(8)}.${s.slice(5, 7)}.${s.slice(0, 4)}` : '–');
+  const zahl = (n, stellen = 1) => (n === null || n === undefined ? '–' : n.toLocaleString('de-DE', { maximumFractionDigits: stellen }));
+  const euro = (n) => (n === null || n === undefined ? '–' : `${zahl(n, 0)} €`);
+  const vz = (n, einheit, stellen = 1) => (n === null || n === undefined ? '–' : `${n > 0 ? '+' : n < 0 ? '−' : ''}${zahl(Math.abs(n), stellen)} ${einheit}`);
+  const WORT = { gruen: 'Grün', gelb: 'Gelb', rot: 'Rot', grau: 'Unklar', '': 'Nicht gesetzt' };
+  const ZEICHEN = { gruen: '✓', gelb: '!', rot: '✕', grau: '?', '': '–' };
+  const ampel = (farbe, gross, text) => h('span', { class: `ampel ${farbe} ${gross ? 'gross' : ''}` }, h('i', { 'aria-hidden': 'true' }, h('b', {}, ZEICHEN[farbe])), text || WORT[farbe]);
+
+  const melde = (text, aktion) => {
+    const box = h('div', {}, h('span', {}, text), aktion && h('button', { type: 'button', onclick: () => { box.remove(); aktion.tun(); } }, aktion.name));
+    document.getElementById('meldung').append(box);
+    setTimeout(() => box.remove(), aktion ? 12000 : 5000);
+  };
+  const lade = (name, inhalt, typ) => {
+    const url = URL.createObjectURL(new Blob([inhalt], { type: typ }));
+    const a = h('a', { href: url, download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
+  const dateiname = (s) => s.replace(/[^\p{L}\p{N} _-]/gu, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'projekt';
+
+  /* ---------- Speicher ---------- */
+  let projekte = [], meta = { aktiv: null, sicherung: null, modus: '' }, gesperrt = null, speicherFehler = '', letzterText = null;
+  let wocheSchritt = 0, listenFilter = {}, risikoNach = 'tage';
+
+  const ladeAlles = () => {
+    try { meta = { ...meta, ...JSON.parse(localStorage.getItem(META) || '{}') }; } catch { /* Anzeigeeinstellungen sind verzichtbar */ }
+    let text = null;
+    try { text = localStorage.getItem(DATEN); } catch { speicherFehler = 'Der Browser erlaubt hier kein Speichern. Sichere deine Arbeit als Datei.'; }
+    letzterText = text;
+    if (text === null) { projekte = [beispielProjekt(heute())]; return; }
+    try { projekte = E.importiere(text); gesperrt = null; } catch (e) { gesperrt = { text, grund: e.message }; projekte = []; }
+  };
+  const speichereMeta = () => { try { localStorage.setItem(META, JSON.stringify(meta)); } catch { /* siehe speichere */ } };
+  const speichere = () => {
+    if (gesperrt) return false;
+    try {
+      if (localStorage.getItem(DATEN) !== letzterText) {
+        speicherFehler = 'Das Cockpit wurde in einem anderen Fenster geändert. Deine letzte Änderung hier ist nicht gespeichert. Sichere sie bei Bedarf als Datei und lade die Seite neu.';
+        return false;
+      }
+      const text = E.exportiere(projekte, new Date().toISOString());
+      localStorage.setItem(DATEN, text);
+      letzterText = text; speicherFehler = '';
+      meta.geaendert = new Date().toISOString(); speichereMeta();
+      planeDatei();
+      return true;
+    } catch { speicherFehler = 'Speichern im Browser ist fehlgeschlagen. Sichere deine Arbeit jetzt als Datei.'; return false; }
+  };
+  const aktiv = () => projekte.find((p) => p.id === meta.aktiv) || projekte[0] || null;
+  const aendere = (fn) => { const erg = fn(); speichere(); zeige(); return erg; };
+
+  /* ---------- Verbundene Sicherungsdatei ---------- */
+  let griff = null, griffBereit = false, dateiUhr = null, dateiStand = '';
+  const db = (modus, fn) => new Promise((ok, nein) => {
+    const r = indexedDB.open('pm-cockpit', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('griffe');
+    r.onerror = () => nein(r.error);
+    r.onsuccess = () => { const t = r.result.transaction('griffe', modus), q = fn(t.objectStore('griffe')); t.oncomplete = () => { r.result.close(); ok(q.result); }; t.onerror = () => { r.result.close(); nein(t.error); }; };
+  });
+  const schreibeDatei = async () => {
+    if (!griff || !griffBereit || gesperrt) return;
+    try {
+      const s = await griff.createWritable();
+      await s.write(E.exportiere(projekte, new Date().toISOString())); await s.close();
+      meta.sicherung = new Date().toISOString(); dateiStand = ''; speichereMeta();
+    } catch { griffBereit = false; dateiStand = 'Die verbundene Datei ließ sich nicht schreiben.'; zeige(); }
+  };
+  const planeDatei = () => { if (griffBereit) { clearTimeout(dateiUhr); dateiUhr = setTimeout(schreibeDatei, 800); } };
+  const verbindeDatei = async () => {
+    let g;
+    try { g = await showSaveFilePicker({ suggestedName: 'pm-cockpit-daten.json', types: [{ description: 'PM-Cockpit-Sicherung', accept: { 'application/json': ['.json'] } }] }); } catch { return; }
+    try {
+      const inhalt = await (await g.getFile()).text();
+      if (inhalt.trim()) {
+        let dort;
+        try { dort = E.importiere(inhalt); } catch { melde('Diese Datei enthält etwas anderes und bleibt unverändert. Wähle einen neuen Dateinamen.'); return; }
+        if (dort.some((x) => JSON.stringify(x) !== JSON.stringify(projekte.find((p) => p.id === x.id))) &&
+          !await frage('Datei überschreiben?', 'Die gewählte Datei enthält einen anderen Stand als dieses Cockpit. Beim Verbinden wird er ersetzt. Brauchst du ihn noch, brich ab und importiere die Datei zuerst.', 'Stand ersetzen')) return;
+      }
+      griff = g; griffBereit = true; dateiStand = '';
+      try { await db('readwrite', (s) => s.put(g, 'datei')); } catch { /* Verbindung gilt dann nur bis zum Schließen */ }
+      await schreibeDatei();
+      if (griffBereit) melde(`Verbunden mit ${g.name}. Änderungen werden dort mitgeschrieben.`);
+      zeige();
+    } catch { melde('Die Datei konnte nicht verbunden werden.'); }
+  };
+  const erneuereDatei = async () => {
+    try { if (await griff.requestPermission({ mode: 'readwrite' }) !== 'granted') return; } catch { melde('Der Zugriff wurde nicht erteilt.'); return; }
+    let anders = false;
+    try { const dort = E.importiere(await (await griff.getFile()).text()); anders = JSON.stringify(dort) !== JSON.stringify(projekte); } catch { anders = true; }
+    if (anders && !await frage('Datei aktualisieren?', 'Die verbundene Datei hat einen anderen Stand als dieses Cockpit. Beim Fortfahren gilt der Stand aus diesem Fenster.', 'Datei aktualisieren')) return;
+    griffBereit = true; await schreibeDatei(); zeige();
+  };
+  const trenneDatei = async () => { griff = null; griffBereit = false; try { await db('readwrite', (s) => s.delete('datei')); } catch { /* nichts gespeichert */ } zeige(); };
+
+  const sichere = (nur) => {
+    const liste = nur ? [nur] : projekte;
+    lade(`${nur ? dateiname(nur.name) : 'pm-cockpit-alle'}-${heute()}.json`, E.exportiere(liste, new Date().toISOString()), 'application/json');
+    if (!nur || projekte.length === 1) { meta.sicherung = new Date().toISOString(); speichereMeta(); zeige(); }
+  };
+
+  /* ---------- Dialoge ---------- */
+  let nr = 0;
+  const dialog = (titel, inhalt, fuss, { schmal, onsubmit, abbruch } = {}) => {
+    const id = `d${++nr}`;
+    const d = h('dialog', { class: schmal ? 'schmal' : '', 'aria-labelledby': id },
+      h('form', { novalidate: true, onsubmit: (e) => { e.preventDefault(); if (onsubmit) onsubmit(); } }, h('div', { class: 'dkopf' }, h('h2', { id }, titel)), h('div', { class: 'dinhalt' }, inhalt), h('div', { class: 'dfuss' }, fuss)));
+    d.addEventListener('cancel', (e) => { e.preventDefault(); if (abbruch) abbruch(); else d.close(); });
+    d.addEventListener('close', () => d.remove());
+    document.body.append(d); d.showModal();
+    return d;
+  };
+  const frage = (titel, text, ja) => new Promise((ok) => {
+    const ende = (wert) => { d.close(); ok(wert); };
+    const d = dialog(titel, h('p', {}, text), h('div', { class: 'rechts' }, knopf('Abbrechen', () => ende(false)), knopf(ja, () => ende(true), 'haupt')), { schmal: true, abbruch: () => ende(false) });
+  });
+  const zeigeText = (titel, text) => {
+    const feld = h('textarea', { 'aria-label': titel, style: 'width:100%;min-height:240px', value: text });
+    const d = dialog(titel, h('div', { class: 'eingabe' }, feld), h('div', { class: 'rechts' }, knopf('Schließen', () => d.close()), knopf('Text kopieren', async () => {
+      try { await navigator.clipboard.writeText(feld.value); melde('Text kopiert.'); } catch { feld.select(); melde('Text ist markiert. Kopiere ihn mit Strg+C.'); }
+    }, 'haupt')));
+  };
+
+  const eingabe = (p, feld, e, gesperrtesFeld) => {
+    const id = `f-${feld.key}`, v = e[feld.key];
+    const attr = { id, name: feld.key, disabled: gesperrtesFeld };
+    let el;
+    if (feld.art === 'ja') return h('div', { class: 'eingabe ja', 'data-feld': feld.key }, h('label', {}, h('input', { ...attr, type: 'checkbox', checked: v }), feld.label));
+    if (feld.art === 'lang') el = h('textarea', { ...attr, value: v });
+    else if (feld.art === 'wahl') el = h('select', { ...attr, value: v }, Object.entries(feld.optionen).map(([k, t]) => h('option', { value: k }, t)));
+    else if (feld.art === 'ap') el = h('select', { ...attr, value: v ?? '' }, h('option', { value: '' }, 'Keines'), p.arbeitspakete.map((a) => h('option', { value: a.id }, a.name)));
+    else if (feld.art === 'datum') el = h('input', { ...attr, type: 'date', value: v ?? '' });
+    else if (feld.art === 'zahl') el = h('input', { ...attr, inputmode: 'decimal', autocomplete: 'off', value: v === null ? '' : zahl(v, 6) });
+    else el = h('input', { ...attr, autocomplete: 'off', value: v });
+    return h('div', { class: `eingabe ${feld.art === 'lang' || feld.pflicht ? 'breit' : ''}`, 'data-feld': feld.key }, h('label', { for: id }, feld.label), el);
+  };
+  const lieferobjekteFeld = (liste) => {
+    const box = h('div', { class: 'breit', 'data-feld': 'lieferobjekte' }, h('h3', { style: 'margin-bottom:8px' }, 'Lieferobjekte'));
+    const zeilen = h('div');
+    const neu = (x = { name: '', kriterium: '', abgenommen: false }) => {
+      const z = h('div', { class: 'lo' }, h('input', { 'aria-label': 'Lieferobjekt', placeholder: 'Lieferobjekt', value: x.name }), h('input', { 'aria-label': 'Abnahmekriterium', placeholder: 'Fertig, wenn …', value: x.kriterium }),
+        h('label', {}, h('input', { type: 'checkbox', checked: x.abgenommen }), ' abgenommen'), knopf('Entfernen', () => z.remove(), 'klein'));
+      zeilen.append(z); return z;
+    };
+    liste.forEach(neu);
+    box.append(zeilen, knopf('Lieferobjekt hinzufügen', () => neu().querySelector('input').focus(), 'klein'));
+    box.lies = () => [...zeilen.children].map((z) => { const [n, k, a] = z.querySelectorAll('input'); return { name: n.value.trim(), kriterium: k.value.trim(), abgenommen: a.checked }; }).filter((x) => x.name || x.kriterium);
+    return box;
+  };
+  const liesFormular = (wurzel, felder, e, p) => {
+    for (const feld of felder) {
+      const el = wurzel.querySelector(`[name="${feld.key}"]`);
+      if (!el) continue;
+      if (feld.art === 'ja') e[feld.key] = el.checked;
+      else if (feld.art === 'zahl') e[feld.key] = E.liesZahl(el.value);
+      else if (feld.art === 'datum') e[feld.key] = el.validity.badInput ? 'ungültig' : el.value || null;
+      else if (feld.art === 'ap') e[feld.key] = el.value || null;
+      else e[feld.key] = feld.art === 'text' ? el.value.trim() : el.value;
+    }
+    return e;
+  };
+  const zeigeFehler = (wurzel, fehler) => {
+    wurzel.querySelectorAll('.fehler').forEach((x) => x.remove());
+    wurzel.querySelectorAll('[aria-invalid]').forEach((x) => { x.removeAttribute('aria-invalid'); x.removeAttribute('aria-describedby'); });
+    for (const [k, text] of Object.entries(fehler)) {
+      const box = wurzel.querySelector(`[data-feld="${k}"]`); if (!box) continue;
+      box.append(h('div', { class: 'fehler', id: `e-${k}` }, text));
+      const el = box.querySelector('[name]'); if (el) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', `e-${k}`); }
+    }
+    const erstes = wurzel.querySelector('[aria-invalid]'); if (erstes) erstes.focus();
+  };
+
+  const bearbeite = (sammlung, id, vorgabe = {}) => {
+    const p = aktiv(), def = S[sammlung], alt = id ? p[sammlung].find((x) => x.id === id) : null;
+    if (id && !alt) return;
+    const entwurf = alt ? structuredClone(alt) : E.neuerEintrag(sammlung, vorgabe);
+    const felder = def.felder.filter((x) => !x.intern && !(x.einheit === 'euro' && !p.mitEuro) && !(x.einheit === 'pt' && !p.mitPt));
+    const lo = felder.some((x) => x.art === 'lieferobjekte') ? lieferobjekteFeld(entwurf.lieferobjekte) : null;
+    const raster = h('div', { class: 'raster' }, felder.map((x) => (x.art === 'lieferobjekte' ? lo : eingabe(p, x, entwurf, x.basis && !!p.baselineFest))));
+    if (sammlung === 'abhaengigkeiten') raster.append(h('p', { class: 'breit leise' }, 'Puffer = „Gebraucht bis“ minus voraussichtliche Lieferung.'));
+    const frisch = def.felder.some((x) => x.key === 'bestaetigt') ? h('input', { type: 'checkbox', checked: true }) : null;
+    if (frisch) raster.append(h('div', { class: 'eingabe ja breit' }, h('label', {}, frisch, 'Stand ist heute geprüft')));
+    const liesAlles = () => { const e = liesFormular(raster, felder, structuredClone(entwurf), p); if (lo) e.lieferobjekte = lo.lies(); return e; };
+    const anfang = JSON.stringify(liesAlles());
+    const schliesse = async () => { if (JSON.stringify(liesAlles()) === anfang || await frage('Änderungen verwerfen?', 'Deine Eingaben in diesem Fenster gehen verloren.', 'Verwerfen')) d.close(); };
+    const d = dialog(`${sammlung === 'aufgaben' ? 'Offenen Punkt' : def.einzahl} ${alt ? 'bearbeiten' : 'anlegen'}`, [p.baselineFest && felder.some((x) => x.basis) && h('p', { class: 'leise' }, 'Baseline-Werte sind festgeschrieben und hier nicht änderbar.'), raster],
+      [alt && knopf('Löschen', async () => {
+        const grund = E.loeschHindernis(p, sammlung, id); if (grund) { melde(grund); return; }
+        if (!await frage(`${def.einzahl} löschen?`, `„${alt.name}“ wird entfernt. Direkt danach kannst du das rückgängig machen.`, 'Löschen')) return;
+        const i = p[sammlung].indexOf(alt); d.close(); aendere(() => p[sammlung].splice(i, 1));
+        melde(`${def.einzahl} gelöscht.`, { name: 'Rückgängig', tun: () => { if (projekte.includes(p) && !p[sammlung].some((x) => x.id === alt.id)) aendere(() => p[sammlung].splice(Math.min(i, p[sammlung].length), 0, alt)); } });
+      }, 'gefahr'), h('div', { class: 'rechts' }, knopf('Abbrechen', schliesse), h('button', { class: 'knopf haupt', type: 'submit' }, 'Speichern'))],
+      { abbruch: schliesse, onsubmit: () => {
+        const e = liesAlles(), fehler = E.pruefeEintrag(p, sammlung, e);
+        if (Object.keys(fehler).length) { zeigeFehler(raster, fehler); if (fehler.fortschritt) melde(fehler.fortschritt); return; }
+        if (frisch && frisch.checked) e.bestaetigt = heute();
+        d.close(); aendere(() => { if (alt) Object.assign(alt, e); else p[sammlung].push(e); }); melde(`${def.einzahl} gespeichert.`);
+      } });
+    const erstes = raster.querySelector('input:not(:disabled),select:not(:disabled)'); if (erstes) erstes.focus();
+  };
+  // Ändert einzelne Felder direkt in einer Tabelle, mit derselben Prüfung wie im Dialog.
+  // Ohne Neuaufbau der Seite, damit Fokus und begonnene Klicks erhalten bleiben. Liefert false bei Ablehnung.
+  const setze = (sammlung, id, werte) => {
+    const p = aktiv(), alt = p[sammlung].find((x) => x.id === id), neu = { ...structuredClone(alt), ...werte };
+    const fehler = Object.values(E.pruefeEintrag(p, sammlung, neu));
+    if (fehler.length) { melde(fehler[0]); return false; }
+    if ('bestaetigt' in neu) neu.bestaetigt = heute();
+    Object.assign(alt, neu);
+    if (!speichere()) zeige();
+    return true;
+  };
+
+  const projektFelder = [['Auftrag', ['name', 'auftraggeber', 'vorgehen', 'ziel', 'erfolg', 'businessCase', 'bcStatus']], ['Toleranzen', ['tolTage', 'tolEuro', 'tolPt', 'mitEuro', 'mitPt']], ['Warnschwellen', ['pufferGelb', 'veraltetNach', 'veraltetNah', 'nahFenster', 'vorschau']]];
+  const pruefeKopf = (e, felder) => { const f = {}; for (const x of felder) { const v = e[x.key]; if (x.pflicht && !v.trim()) f[x.key] = 'Bitte ausfüllen.'; if (x.art === 'zahl' && (v === null || !Number.isFinite(v) || v < 0)) f[x.key] = 'Bitte eine Zahl ab 0 eingeben.'; } return f; };
+  const neuesProjektDialog = () => {
+    const felder = E.KOPF.filter((x) => ['name', 'auftraggeber', 'vorgehen', 'ziel'].includes(x.key)), e = E.neuesProjekt();
+    const raster = h('div', { class: 'raster' }, felder.map((x) => eingabe(e, x, e)));
+    const d = dialog('Neues Projekt', [raster, h('p', { class: 'leise', style: 'margin-top:14px' }, 'Toleranzen starten mit 10 Tagen und 10 %. Du kannst sie in den Einstellungen ändern.')],
+      h('div', { class: 'rechts' }, knopf('Abbrechen', () => d.close()), h('button', { class: 'knopf haupt', type: 'submit' }, 'Projekt anlegen')), { onsubmit: () => {
+        liesFormular(raster, felder, e); const f = pruefeKopf(e, felder); if (Object.keys(f).length) { zeigeFehler(raster, f); return; }
+        d.close(); projekte.push(e); meta.aktiv = e.id; location.hash = '#plan'; aendere(() => {});
+      } });
+    raster.querySelector('input').focus();
+  };
+
+  const importDialog = () => {
+    const wahl = h('input', { type: 'file', accept: '.json,application/json', onchange: async () => {
+      const datei = wahl.files[0]; if (!datei) return;
+      let neu; try { neu = E.importiere(await datei.text()); } catch (e) { melde(`Import abgelehnt, nichts wurde geändert. ${e.message}`); return; }
+      if (!neu.length) { melde('Die Datei enthält keine Projekte.'); return; }
+      const da = (x) => projekte.find((p) => p.id === x.id);
+      const wahlen = neu.map((x) => h('select', { 'aria-label': `Umgang mit ${x.name}` }, da(x) ? [h('option', { value: 'kopie' }, 'Als Kopie hinzufügen'), h('option', { value: 'ersetzen' }, 'Vorhandenes Projekt ersetzen')] : h('option', { value: 'neu' }, 'Hinzufügen'), h('option', { value: 'nein' }, 'Nicht importieren')));
+      const d = dialog('Import prüfen', [h('p', {}, 'Die Datei ist in Ordnung. Entscheide je Projekt, was passieren soll.'), h('table', {}, h('tbody', {}, neu.map((x, i) => h('tr', {}, h('td', {}, h('strong', {}, x.name), h('div', { class: 'leise klein' }, `${x.arbeitspakete.length} Arbeitspakete, ${x.meilensteine.length} Meilensteine`)), h('td', {}, wahlen[i])))))],
+        [knopf('Vorher sichern', () => sichere()), h('div', { class: 'rechts' }, knopf('Abbrechen', () => d.close()), h('button', { class: 'knopf haupt', type: 'submit' }, 'Importieren'))], { onsubmit: () => {
+          let n = 0;
+          neu.forEach((x, i) => { const w = wahlen[i].value; if (w === 'nein') return; n++; if (w === 'ersetzen') projekte[projekte.indexOf(da(x))] = x; else { if (w === 'kopie') { x.id = E.neueId(); x.name += ' (Kopie)'; } projekte.push(x); } meta.aktiv = x.id; });
+          d.close(); aendere(() => {}); melde(n === 1 ? '1 Projekt importiert.' : `${n} Projekte importiert.`);
+        } });
+    } });
+    wahl.click();
+  };
+
+  /* ---------- Bausteine ---------- */
+  const feld = (titel, rechts, ...inhalt) => h('section', { class: 'feld' }, h('div', { class: 'feldkopf' }, h('h2', {}, titel), h('div', { class: 'rechts' }, rechts)), ...inhalt);
+  const korridor = (name, stand, abw, tol, text) => {
+    const pos = abw === null || abw === undefined ? null : tol > 0 ? Math.max(1, Math.min(99, 33.3333 * (1 + abw / tol))) : abw > 0 ? 99 : 33.3333;
+    return h('div', { class: 'korridor' }, h('div', {}, h('strong', {}, name), h('div', { class: 'leise klein zahl' }, text)),
+      h('div', { class: 'bahn', role: 'img', 'aria-label': `${name}: ${text}, ${WORT[stand.farbe]}`, title: `${name}: ${text}` }, h('span', { class: 'z0' }), h('span', { class: 'z1' }), h('span', { class: 'z2' }), h('span', { class: 'null' }), pos !== null && h('span', { class: 'zeiger', style: `left:${pos}%` })),
+      h('div', {}, ampel(stand.farbe), stand.grund && h('div', { class: 'leise klein' }, stand.grund)));
+  };
+  const nachfassText = (x) => `Hallo${x.owner ? ' ' + x.owner : ''},\n\nkurze Nachfrage zu „${x.titel}“${x.datum ? ` (Termin: ${datum(x.datum)})` : ''}.\n\nWie ist der aktuelle Stand, und bis wann kann ich fest damit rechnen? Wenn dich etwas aufhält, sag mir bitte, was du von mir brauchst.\n\nViele Grüße`;
+  const entscheidungsText = (p, e) => [`Entscheidung gebraucht: ${e.name}`, `Projekt: ${p.name}`, `Gebraucht bis: ${datum(e.faellig)}`, e.owner && `Entscheidet: ${e.owner}`, e.optionen && `\nOptionen:\n${e.optionen}`, e.empfehlung && `\nEmpfehlung:\n${e.empfehlung}`, e.folge && `\nOhne Entscheidung:\n${e.folge}`].filter(Boolean).join('\n');
+
+  const ZELLE = {
+    name: (x, s) => h('button', { type: 'button', class: 'textknopf', onclick: () => bearbeite(s, x.id) }, x.name),
+  };
+  const wahlText = (s, k, v) => S[s].felder.find((f) => f.key === k).optionen[v];
+  const tabelle = (s, spalten, { eintraege, filter = true, rechts, hinweis, leer } = {}) => {
+    const p = aktiv(), fertig = (x) => ['erledigt', 'genehmigt', 'abgelehnt', 'abgenommen', 'widerlegt', 'freigegeben'].includes(x.status);
+    const alle = eintraege || p[s], zuAn = filter && alle.some(fertig), offen = listenFilter[s] !== 'alle';
+    const liste = zuAn && offen ? alle.filter((x) => !fertig(x)) : alle;
+    return feld(S[s].titel, [rechts, zuAn && knopf(offen ? 'Auch erledigte zeigen' : 'Nur offene zeigen', () => { listenFilter[s] = offen ? 'alle' : ''; zeige(); }, 'klein'), alle.length > 0 && knopf('CSV', () => lade(`${dateiname(p.name)}-${s}-${heute()}.csv`, E.csv(p, s), 'text/csv;charset=utf-8'), 'klein', { title: 'Als CSV für Excel speichern' }), knopf(`${s === 'aufgaben' ? 'Offenen Punkt' : S[s].einzahl} anlegen`, () => bearbeite(s), 'klein')],
+      hinweis && h('p', { class: 'leise' }, hinweis),
+      liste.length ? h('div', { class: 'ortlich' }, h('table', {}, h('thead', {}, h('tr', {}, spalten.map(([t, , r]) => h('th', { class: r ? 're' : '', scope: 'col' }, t)))), h('tbody', {}, liste.map((x) => h('tr', { class: fertig(x) ? 'erledigt' : '' }, spalten.map(([, f, r]) => h('td', { class: r ? 're' : '' }, typeof f === 'function' ? f(x, s) : f === 'name' ? ZELLE.name(x, s) : x[f] || '–')))))))
+        : h('p', { class: 'leise' }, alle.length ? 'Alles erledigt.' : leer || 'Noch nichts erfasst.'));
+  };
+  const faellig = (x) => h('span', { class: 'zahl' }, datum(x.faellig), x.status === 'offen' && x.faellig && x.faellig < heute() && h('div', { class: 'fehler' }, 'überfällig'));
+  const funke = (p, m) => {
+    const v = m.basis ? m.verlauf : []; if (v.length < 2) return h('span', { class: 'leise klein' }, 'ab 2 Wochenständen');
+    const y = v.map((x) => E.tageZwischen(m.basis, x.prognose)), lo = Math.min(0, ...y), hi = Math.max(p.tolTage, 1, ...y), X = (i) => 6 + (i * 118) / (v.length - 1), Y = (n) => 30 - ((n - lo) / (hi - lo)) * 24;
+    const NS = 'http://www.w3.org/2000/svg', s = (t, a, kind) => { const e = document.createElementNS(NS, t); for (const [k, w] of Object.entries(a)) e.setAttribute(k, w); if (kind) e.append(kind); return e; };
+    const bild = s('svg', { width: 130, height: 36, class: 'funke', role: 'img', 'aria-label': `Abweichung je Stand: ${y.map((n, i) => `${datum(v[i].datum)} ${vz(n, 'Tage', 0)}`).join(', ')}` });
+    bild.append(s('line', { x1: 0, x2: 130, y1: Y(0), y2: Y(0), stroke: 'var(--linie)' }), s('line', { x1: 0, x2: 130, y1: Y(p.tolTage), y2: Y(p.tolTage), stroke: 'var(--krit)', 'stroke-dasharray': '3 3' }), s('polyline', { points: y.map((n, i) => `${X(i)},${Y(n)}`).join(' '), fill: 'none', stroke: 'var(--aktion)', 'stroke-width': 2 }));
+    y.forEach((n, i) => bild.append(s('circle', { cx: X(i), cy: Y(n), r: i === y.length - 1 ? 4 : 2.5, fill: 'var(--aktion)' }, s('title', {}, `${datum(v[i].datum)}: ${vz(n, 'Tage', 0)}`))));
+    return bild;
+  };
+
+  /* ---------- Bereiche ---------- */
+  const eintragZeile = (x) => h('li', {}, h('div', {}, x.sammlung && x.id ? h('button', { type: 'button', class: 'textknopf', onclick: () => bearbeite(x.sammlung, x.id) }, x.titel) : h('a', { class: 'textknopf', href: `#${x.bereich || 'plan'}` }, x.titel),
+    h('div', { class: 'leise klein' }, x.text, x.owner && `, ${x.owner}`)), x.owner && x.gruppe < 4 && x.sammlung !== 'kommunikation' ? knopf('Nachfassen', () => zeigeText('Nachricht zum Nachfassen', nachfassText(x)), 'klein') : h('span', { class: 'zahl leise klein' }, x.datum ? datum(x.datum) : ''));
+  const listeNachGruppen = (liste) => E.GRUPPEN.map((name, i) => { const t = liste.filter((x) => x.gruppe === i); return t.length ? [h('div', { class: 'gruppe' }, h('h3', {}, name), h('span', { class: 'leise zahl' }, t.length)), h('ul', { class: 'liste' }, t.map(eintragZeile))] : null; });
+
+  const BEREICHE = {
+    lage: ['Lage', (p) => {
+      const l = E.lage(p, heute()), liste = E.aufmerksamkeit(p, heute()), f = E.fortschritt(p);
+      const offen = p.entscheidungen.filter((x) => x.status === 'offen').sort((a, b) => (a.faellig || '9999').localeCompare(b.faellig || '9999'));
+      const ms = p.meilensteine.filter((m) => !m.ist).sort((a, b) => (a.prognose || '9999').localeCompare(b.prognose || '9999')).slice(0, 5), gate = p.phasen.find((x) => x.status === 'offen' || x.status === 'bedingt');
+      return [h('section', { class: 'feld' }, h('div', { class: 'lagekopf' },
+        h('div', { class: 'urteile' },
+          h('div', {}, h('div', { class: 'leise' }, 'Deine Einschätzung'), ampel(p.ampel, true), p.ampelGrund && h('div', { class: 'klein' }, p.ampelGrund)),
+          h('div', {}, h('div', { class: 'leise' }, 'Das sagen die Daten'), ampel(l.farbe, true), l.luecken > 0 && h('div', { class: 'klein leise' }, `${l.luecken} Angabe${l.luecken > 1 ? 'n fehlen oder sind' : ' fehlt oder ist'} veraltet`)),
+          h('div', { class: 'leise' }, f ? `Fortschritt ${f.wert} %, ${f.gewichtet ? 'nach Personentagen gewichtet' : 'Mittel der Arbeitspakete'}` : 'Noch kein Fortschritt', gate && h('div', {}, `Nächste Freigabe: ${gate.name}, ${datum(gate.geplant)}`))),
+        h('div', {}, h('h2', { style: 'margin-bottom:8px' }, 'Kurs im Toleranzkorridor'),
+          korridor('Endtermin', l.zeit, l.zeit.abw, p.tolTage, vz(l.zeit.abw, 'Tage', 0)), l.euro && korridor('Budget', l.euro, l.euro.pct, p.tolEuro, vz(l.euro.pct, '%')), l.pt && korridor('Personentage', l.pt, l.pt.pct, p.tolPt, vz(l.pt.pct, '%')),
+          h('div', { class: 'skala', 'aria-hidden': 'true' }, h('div'), h('div', {}, h('span', { style: 'left:33.33%' }, 'Baseline'), h('span', { style: 'left:66.66%' }, 'Toleranzgrenze')), h('div')))),
+        l.abweichend && h('div', { class: 'hinweis', style: 'margin:18px 0 0' }, h('strong', {}, `Du sagst ${WORT[p.ampel]}, die Daten sagen ${WORT[l.farbe]}.`), h('a', { class: 'textknopf', href: '#woche' }, 'Im Wochen-Check klären')),
+        l.ausloeser.length > 0 && h('details', { style: 'margin-top:14px' }, h('summary', {}, 'Was die Daten-Ampel beeinflusst'), h('ul', { class: 'liste' }, l.ausloeser.map((a) => h('li', {}, a.text, ampel(a.farbe)))))),
+      h('div', { class: 'zwei' }, feld('Braucht deine Aufmerksamkeit', null, liste.length ? listeNachGruppen(liste) : h('p', {}, 'Nichts offen. Der nächste Wochen-Check hält das so.')),
+        h('div', {}, feld('Offene Entscheidungen', knopf('Anlegen', () => bearbeite('entscheidungen'), 'klein'), offen.length ? h('ul', { class: 'liste' }, offen.map((e) => h('li', {}, h('div', {}, h('button', { type: 'button', class: 'textknopf', onclick: () => bearbeite('entscheidungen', e.id) }, e.name), h('div', { class: 'leise klein' }, `${e.owner || 'Niemand benannt'}, bis ${datum(e.faellig)}`)), knopf('Vorlage', () => zeigeText('Entscheidungsvorlage', entscheidungsText(p, e)), 'klein')))) : h('p', { class: 'leise' }, 'Keine offen.')),
+          feld('Nächste Meilensteine', null, ms.length ? h('ul', { class: 'liste' }, ms.map((m) => { const s = E.meilensteinStand(p, m, heute()); return h('li', {}, h('div', {}, m.name, h('div', { class: 'leise klein zahl' }, `${datum(m.prognose)}, ${vz(s.abw, 'Tage', 0)}`)), ampel(s.farbe)); })) : h('p', { class: 'leise' }, 'Keine offen.')),
+          p.wochen.length > 0 && feld('Wochenstände', null, h('table', {}, h('thead', {}, h('tr', {}, ['Stand', 'Daten', 'Termin', 'Fortschritt'].map((x, i) => h('th', { class: i > 1 ? 're' : '', scope: 'col' }, x)))), h('tbody', {}, p.wochen.slice(-5).reverse().map((x) => h('tr', {}, h('td', { class: 'zahl' }, datum(x.datum)), h('td', {}, ampel(x.daten)), h('td', { class: 're' }, vz(x.abwTage, 'T', 0)), h('td', { class: 're' }, x.fortschritt === null ? '–' : `${x.fortschritt} %`))))))))];
+    }],
+    plan: ['Plan', (p) => [baselineFeld(p), zeitachse(p),
+      tabelle('arbeitspakete', [['Arbeitspaket', (x, s) => [ZELLE.name(x, s), h('div', { class: 'leise klein' }, [x.owner, x.kritisch && 'kritisch', x.agil && 'agil'].filter(Boolean).join(', '))]], ['Ende', (x) => [datum(x.endeP), E.apUeberfaellig(x, heute()) && h('div', { class: 'fehler' }, 'überfällig')]], ['gegen Baseline', (x) => vz(x.endeB && x.endeP ? E.tageZwischen(x.endeB, x.endeP) : null, 'Tage', 0), 1], ['Fortschritt', (x) => `${x.fortschritt} %`, 1],
+        ...(p.mitEuro ? [['Plan €', (x) => zahl(x.euroPlan, 0), 1], ['Verbraucht €', (x) => zahl(x.euroIst, 0), 1], ['Erwartet €', (x) => zahl(x.euroErwartet, 0), 1]] : []), ...(p.mitPt ? [['Plan PT', (x) => zahl(x.ptPlan), 1], ['Verbraucht PT', (x) => zahl(x.ptIst), 1], ['Erwartet PT', (x) => zahl(x.ptErwartet), 1]] : [])], { leer: 'Lege das erste Arbeitspaket an. Faustregel: ein klares Ergebnis, eine verantwortliche Person.' }),
+      tabelle('meilensteine', [['Meilenstein', (x, s) => [ZELLE.name(x, s), x.ende && h('div', { class: 'leise klein' }, 'Endtermin')]], ['Baseline', (x) => datum(x.basis)], ['Prognose oder Ist', (x) => (x.ist ? `erreicht ${datum(x.ist)}` : datum(x.prognose))], ['Abweichung', (x) => vz(E.meilensteinStand(p, x, heute()).abw, 'Tage', 0), 1], ['Stand', (x) => ampel(E.meilensteinStand(p, x, heute()).farbe)], ['Trend der Abweichung', (x) => funke(p, x)]], { hinweis: 'Steigt der Trend von Woche zu Woche, verschiebt sich der Termin schleichend. Die gestrichelte Linie ist die Toleranz.' }),
+      tabelle('phasen', [['Phase', 'name'], ['Freigabe geplant', (x) => datum(x.geplant)], ['Freigabe', (x) => wahlText('phasen', 'status', x.status)], ['Entschieden am', (x) => datum(x.datum)], ['Kriterien und Auflagen', 'notiz']], { filter: false })]],
+    raid: ['Risiken und Offenes', (p) => {
+      const r = E.sortiereRisiken(p, risikoNach);
+      return [tabelle('aufgaben', [['Offener Punkt', 'name'], ['Zugesagt von', 'owner'], ['Fällig', faellig]]),
+        tabelle('entscheidungen', [['Entscheidung', 'name'], ['Entscheidet', 'owner'], ['Gebraucht bis', faellig], ['Ergebnis', 'ergebnis'], ['', (x) => x.status === 'offen' && knopf('Vorlage', () => zeigeText('Entscheidungsvorlage', entscheidungsText(p, x)), 'klein')]]),
+        tabelle('risiken', [['Risiko', (x, s) => [ZELLE.name(x, s), E.risikoStand(p, x).sprengt.length > 0 && h('div', { class: 'fehler' }, `würde die Toleranz sprengen: ${E.risikoStand(p, x).sprengt.join(', ')}`)]], ['Wahrsch.', (x) => (x.wahrscheinlichkeit === null ? '–' : `${zahl(x.wahrscheinlichkeit)} %`), 1], ['Tage', (x) => zahl(x.tage), 1], ['Euro', (x) => zahl(x.euro, 0), 1], ['Erwartungswert', (x) => { const s = E.risikoStand(p, x); return `${zahl(s.erwTage)} T / ${euro(s.erwEuro)}`; }, 1], ['Maßnahme', 'massnahme'], ['Verantwortlich', 'owner'], ['Prüfung', faellig]],
+          { eintraege: r.map((x) => x.r), rechts: knopf(risikoNach === 'tage' ? 'Nach Euro sortieren' : 'Nach Tagen sortieren', () => { risikoNach = risikoNach === 'tage' ? 'euro' : 'tage'; zeige(); }, 'klein'), hinweis: 'Erwartungswert = Wahrscheinlichkeit mal Auswirkung. Seltene, aber sehr teure Risiken sind eigens markiert, weil der Erwartungswert sie unterschätzt.' }),
+        tabelle('issues', [['Issue', 'name'], ['Schwere', (x) => wahlText('issues', 'schwere', x.schwere)], ['Verantwortlich', 'owner'], ['Lösen bis', faellig], ['Lösungsweg', 'massnahme']]),
+        tabelle('annahmen', [['Annahme', 'name'], ['Prüft', 'owner'], ['Prüfen bis', faellig], ['Ergebnis', (x) => wahlText('annahmen', 'status', x.status)]]),
+        tabelle('aenderungen', [['Änderungsantrag', 'name'], ['Tage', (x) => vz(x.tage, '', 0), 1], ['Euro', (x) => vz(x.euro, '', 0), 1], ['PT', (x) => vz(x.pt, ''), 1], ['Entscheidet', 'owner'], ['Entscheidung bis', faellig], ['Status', (x) => [wahlText('aenderungen', 'status', x.status), x.verwendet && h('div', { class: 'leise klein' }, 'in Baseline übernommen')]]])];
+    }],
+    abhaengigkeiten: ['Abhängigkeiten', (p) => {
+      const sp = [['Lieferung', (x, s) => [ZELLE.name(x, s), h('div', { class: 'leise klein' }, p.arbeitspakete.find((a) => a.id === x.apId)?.name)]], ['Gegenseite', (x) => [x.gegenseite || '–', h('div', { class: 'leise klein' }, x.owner)]], ['Gebraucht bis', (x) => datum(x.bedarf)], ['Voraussichtlich', (x) => datum(x.prognose)], ['Puffer', (x) => { const n = E.abhaengigkeitStand(p, x, heute()).puffer; return n === null ? '–' : `${zahl(n)} Tage`; }, 1], ['Status', (x) => wahlText('abhaengigkeiten', 'status', x.status)], ['Bewertung', (x) => { const s = E.abhaengigkeitStand(p, x, heute()); return [ampel(s.farbe), h('div', { class: 'leise klein' }, s.gruende.join(', '))]; }], ['Bestätigt', (x) => datum(x.bestaetigt)]];
+      const teil = (r, titel, leer) => { const t = tabelle('abhaengigkeiten', sp, { eintraege: p.abhaengigkeiten.filter((x) => x.richtung === r), leer }); t.querySelector('h2').textContent = titel; return t; };
+      return [teil('brauche', 'Was ich brauche', 'Erfasse nur Lieferungen, deren Ausbleiben deinen Plan spürbar trifft.'), teil('schulde', 'Was ich anderen schulde', 'Worauf warten andere Projekte von dir?')];
+    }],
+    menschen: ['Menschen', (p) => [
+      tabelle('stakeholder', [['Stakeholder', (x, s) => [ZELLE.name(x, s), h('div', { class: 'leise klein' }, x.rolle)]], ['Einfluss', (x) => wahlText('stakeholder', 'einfluss', x.einfluss)], ['Haltung heute', (x) => wahlText('stakeholder', 'haltung', x.haltung)], ['Gebraucht', (x) => wahlText('stakeholder', 'haltungSoll', x.haltungSoll)], ['Nächster Schritt', 'massnahme'], ['Kontakt', (x) => datum(x.faellig)]]),
+      p.arbeitspakete.length > 0 && feld('Rollen je Arbeitspaket', null, h('div', { class: 'ortlich' }, h('table', {}, h('thead', {}, h('tr', {}, ['Arbeitspaket', 'Verantwortlich (R)', 'Rechenschaft (A)', 'Befragen (C)', 'Informieren (I)'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, p.arbeitspakete.map((a) => h('tr', {}, h('td', {}, ZELLE.name(a, 'arbeitspakete')), [a.owner, a.raciA, a.raciC, a.raciI].map((x) => h('td', {}, x || '–')))))))),
+      tabelle('wandel', [['Gruppe', 'name'], ...E.ADKAR.map(([k, n]) => [n, (x) => x[k] || '–', 1]), ['Hürde', (x) => E.adkarHuerde(x)], ['Nächster Schritt', 'massnahme']], { hinweis: 'Skala 1 bis 5. Die Hürde ist die erste Stufe mit 3 oder weniger. Setze dort an, nicht weiter hinten.' }),
+      tabelle('kommunikation', [['Format', 'name'], ['Für wen', 'zielgruppe'], ['Rhythmus', 'rhythmus'], ['Vorbereitung', 'owner'], ['Nächster Termin', (x) => datum(x.faellig)]])]],
+    nutzen: ['Nutzen', (p) => [feld('Lohnt sich das Projekt weiterhin?', h('a', { class: 'knopf klein', href: '#einstellungen' }, 'Bearbeiten'), h('p', {}, h('strong', {}, E.KOPF.find((x) => x.key === 'bcStatus').optionen[p.bcStatus])), [['Ziel', p.ziel], ['Erfolgskriterien', p.erfolg], ['Business Case', p.businessCase]].map(([t, x]) => [h('h3', { style: 'margin-top:12px' }, t), h('p', { style: 'white-space:pre-line' }, x || 'Noch nicht beschrieben')])),
+      tabelle('nutzen', [['Nutzen', 'name'], ['Messgröße', 'messgroesse'], ['Ausgang', (x) => zahl(x.ausgang, 2), 1], ['Ist', (x) => zahl(x.istwert, 2), 1], ['Ziel', (x) => zahl(x.ziel, 2), 1], ['Erreicht', (x) => { const n = E.nutzenGrad(x); return n === null ? '–' : `${n} %`; }, 1], ['Verantwortlich', 'owner'], ['Nächste Messung', (x) => datum(x.faellig)]]),
+      tabelle('lehren', [['Lektion', 'name'], ['Künftig anders', 'folge'], ['Datum', (x) => datum(x.datum)]])]],
+    bericht: ['Bericht', (p) => [h('div', { class: 'feldkopf nichtdruck' }, knopf('Drucken oder als PDF speichern', () => window.print(), 'haupt'), knopf('Als Text kopieren', () => zeigeText('Statusbericht als Text', berichtText(p))), knopf('Texte bearbeiten', () => berichtTexte(p))), bericht(p)]],
+    woche: ['Wochen-Check', (p) => wochenCheck(p)],
+    hilfe: ['Methoden', () => [feld('Methoden, kurz erklärt', null, HILFE.map(([t, ...x]) => h('details', {}, h('summary', {}, t), x.map((y) => h('p', {}, y)))))]],
+    einstellungen: ['Einstellungen', (p) => einstellungen(p)],
+  };
+
+  const HILFE = [
+    ['Wie das Cockpit rechnet', 'Grün heißt: höchstens die Hälfte der Toleranz ist verbraucht. Gelb reicht bis zur Grenze. Darüber ist die Toleranz gerissen, das ist Rot.', 'Unklar heißt: Daten fehlen oder sind veraltet. Veraltete Angaben machen nur Grün unklar, Gelb und Rot bleiben sichtbar.', 'Ein Termin, der verstrichen und nicht erreicht ist, zählt als frühestens heute erfüllbar. Seine Abweichung wächst also täglich.'],
+    ['Eskalation', 'Innerhalb der Toleranz entscheidest du. Ist absehbar, dass eine Toleranz reißt, informierst du den Auftraggeber sofort: Was ist passiert, welche Folgen hat es, welche Optionen gibt es, was empfiehlst du?'],
+    ['Klassisch, agil oder hybrid', 'Klassisch passt, wenn Ergebnis und Weg weitgehend feststehen. Agil passt, wenn ihr das Richtige erst im Tun herausfindet. Hybrid verbindet feste Freigaben und Meilensteine mit agiler Arbeit in einzelnen Paketen.'],
+    ['Premortem', 'Stellt euch vor, das Projekt ist in einem Jahr gescheitert. Alle schreiben fünf Minuten still auf, woran es lag. Sammelt die Gründe und übernehmt die wichtigsten als Risiken.'],
+    ['Von außen schätzen', 'Sucht drei bis zehn ähnliche abgeschlossene Projekte. Wie weit lagen sie über Plan? Beginnt mit diesem Wert und korrigiert nur mit guten Gründen.'],
+    ['MoSCoW', 'Teilt den Umfang in Muss, Soll, Kann und Diesmal nicht. Achtet darauf, dass die Muss-Anteile allein deutlich unter der verfügbaren Kapazität bleiben.'],
+    ['WSJF', 'Kosten der Verzögerung geteilt durch Dauer. Hohe Werte zuerst. Hilfreich, wenn viele Themen um dieselbe Kapazität konkurrieren.'],
+    ['Eisenhower', 'Trennt Wichtiges von Dringendem. Wichtiges ohne Termindruck braucht einen festen Platz im Kalender, sonst gewinnt immer das Dringende.'],
+    ['RACI', 'R führt aus, A trägt die Verantwortung für das Ergebnis, C wird vorher gefragt, I wird informiert. Je Arbeitspaket sollte es genau ein A geben.'],
+    ['ADKAR', 'Menschen brauchen nacheinander Bewusstsein, Wunsch, Wissen, Fähigkeit und Verstärkung. Eine Schulung hilft nicht, wenn der Wunsch fehlt.'],
+    ['Retrospektive', 'Was lief gut, was nicht, was ändern wir konkret? Haltet höchstens zwei Änderungen fest, jeweils mit Namen und Termin.'],
+  ];
+
+  const baselineFeld = (p) => {
+    const frei = p.aenderungen.filter((a) => a.status === 'genehmigt' && !a.verwendet);
+    const oeffnen = () => {
+      if (!frei.length) { melde('Dafür brauchst du einen genehmigten Änderungsantrag, der noch nicht verwendet wurde.'); return; }
+      const w = h('select', { id: 'antrag' }, frei.map((a) => h('option', { value: a.id }, a.name)));
+      const d = dialog('Baseline öffnen', [h('p', {}, 'Die bisherige Baseline bleibt in der Historie erhalten. Danach kannst du Planwerte ändern und neu festschreiben.'), h('div', { class: 'eingabe' }, h('label', { for: 'antrag' }, 'Genehmigter Änderungsantrag'), w)], h('div', { class: 'rechts' }, knopf('Abbrechen', () => d.close()), h('button', { class: 'knopf haupt', type: 'submit' }, 'Baseline öffnen')), { schmal: true, onsubmit: () => { d.close(); aendere(() => E.oeffneBaseline(p, w.value, heute())); } });
+    };
+    return feld('Baseline', p.baselineFest ? knopf('Baseline öffnen', oeffnen, 'klein') : knopf('Baseline festschreiben', () => { const f = aendere(() => E.schreibeBaselineFest(p, heute())); melde(f || 'Baseline festgeschrieben.'); }, 'klein haupt'),
+      h('p', {}, p.baselineFest ? `Festgeschrieben am ${datum(p.baselineFest)}. Abweichungen werden dagegen gemessen.` : 'Noch offen. Schreibe sie fest, sobald der Plan abgestimmt ist. Erst dann sind Abweichungen aussagekräftig.'),
+      p.baselineHistorie.length > 0 && h('details', {}, h('summary', {}, `Frühere Fassungen (${p.baselineHistorie.length})`), h('ul', {}, p.baselineHistorie.map((b) => h('li', {}, `${datum(b.festgeschrieben)} bis ${datum(b.geoeffnet)}, geändert durch „${b.antrag}“`, h('div', { class: 'leise klein' }, b.stand.meilensteine.map((m) => `${m.name}: ${datum(m.basis)}`).join('; ')))))));
+  };
+  const zeitachse = (p) => {
+    const alle = [...p.arbeitspakete.flatMap((a) => [a.startB, a.endeB, a.startP, a.endeP]), ...p.meilensteine.flatMap((m) => [m.basis, m.prognose, m.ist])].filter(Boolean).sort();
+    if (!alle.length) return null;
+    const von = [alle[0], heute()].sort()[0], bis = [alle[alle.length - 1], heute()].sort()[1], spanne = Math.max(1, E.tageZwischen(von, bis)), x = (d) => (E.tageZwischen(von, d) / spanne) * 98 + 1;
+    const balken = (a, b, k, anteil = 1) => a && b && h('span', { class: `balken ${k}`, style: `left:${x(a)}%;width:${Math.max(0, x(b) - x(a)) * anteil}%` });
+    const strich = () => h('span', { class: 'heute', style: `left:${x(heute())}%` });
+    return feld('Zeitachse', null, h('div', { class: 'ortlich' }, h('div', { class: 'zeitachse' },
+      p.arbeitspakete.map((a) => h('div', { class: 'zeile' }, h('div', { title: a.name }, a.name), h('div', { class: 'spur', title: `${a.name}: Prognose ${datum(a.startP)} bis ${datum(a.endeP)}, Baseline ${datum(a.startB)} bis ${datum(a.endeB)}, ${a.fortschritt} %` }, balken(a.startB, a.endeB, 'basis'), balken(a.startP, a.endeP, 'prog'), a.fortschritt !== '0' && balken(a.startP, a.endeP, 'fertig', Number(a.fortschritt) / 100), strich()))),
+      p.meilensteine.map((m) => h('div', { class: 'zeile' }, h('div', { title: m.name }, m.name), h('div', { class: 'spur', title: `${m.name}: ${m.ist ? `erreicht ${datum(m.ist)}` : `Prognose ${datum(m.prognose)}`}, Baseline ${datum(m.basis)}` }, m.basis && h('span', { class: 'raute basis', style: `left:${x(m.basis)}%` }), (m.ist || m.prognose) && h('span', { class: 'raute', style: `left:${x(m.ist || m.prognose)}%` }), strich()))),
+      h('div', { class: 'zeile leise klein zahl' }, h('div'), h('div', { style: 'display:flex;justify-content:space-between' }, h('span', {}, datum(von)), h('span', {}, datum(bis)))))),
+    h('div', { class: 'legende' }, h('span', {}, h('i', { style: 'background:var(--aktion)' }), 'Fortschritt'), h('span', {}, h('i', { style: 'background:var(--aktion);opacity:.45' }), 'Prognose'), h('span', {}, h('i', { style: 'background:var(--unklar);height:5px' }), 'Baseline'), h('span', {}, h('i', { style: 'background:var(--krit);width:2px;height:14px' }), 'Heute')));
+  };
+
+  /* ---------- Bericht ---------- */
+  const berichtDaten = (p) => {
+    const l = E.lage(p, heute()), kappe = (a, n) => ({ zeige: a.slice(0, n), rest: Math.max(0, a.length - n) });
+    const nachTermin = (a, k) => [...a].sort((x, y) => (x[k] || '9999').localeCompare(y[k] || '9999'));
+    return { l, f: E.fortschritt(p), ms: kappe(nachTermin([...p.meilensteine.filter((m) => !m.ist)], 'prognose'), 4), ri: kappe(E.sortiereRisiken(p).filter((x) => x.r.status !== 'erledigt').sort((a, b) => b.s.sprengt.length - a.s.sprengt.length), 3),
+      en: kappe(nachTermin(p.entscheidungen.filter((x) => x.status === 'offen'), 'faellig'), 3), ab: kappe(p.abhaengigkeiten.map((a) => ({ a, s: E.abhaengigkeitStand(p, a, heute()) })).filter((x) => !x.s.fertig && x.s.farbe !== 'gruen').sort((x, y) => E.RANG[y.s.farbe] - E.RANG[x.s.farbe]), 3),
+      ae: kappe(nachTermin(p.aenderungen.filter((x) => x.status === 'offen'), 'faellig'), 3) };
+  };
+  const kurz = (t, n) => { const z = t.trim().split(/\n+/), s = z.slice(0, 5).join('\n'); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : z.length > 5 ? s + ' …' : s; };
+  const rest = (n) => n > 0 && h('div', { class: 'leise' }, `und ${n} weitere`);
+  const messzeilen = (p, l) => [['Endtermin', datum(l.zeit.meilenstein?.basis), datum(l.zeit.termin), vz(l.zeit.abw, 'Tage', 0), `${zahl(p.tolTage)} Tage`, l.zeit.farbe], l.euro && ['Budget', euro(l.euro.plan), euro(l.euro.erwartet), vz(l.euro.pct, '%'), `${zahl(p.tolEuro)} %`, l.euro.farbe], l.pt && ['Personentage', zahl(l.pt.plan), zahl(l.pt.erwartet), vz(l.pt.pct, '%'), `${zahl(p.tolPt)} %`, l.pt.farbe]].filter(Boolean);
+  const bericht = (p) => {
+    const d = berichtDaten(p), l = d.l, abs = (t, inhalt, r) => h('div', {}, h('h2', {}, t), inhalt, rest(r));
+    return h('article', { class: 'feld bericht' }, h('div', { style: 'display:flex;justify-content:space-between;gap:20px' }, h('div', {}, h('h1', {}, kurz(p.name, 90)), h('div', { class: 'leise' }, `Statusbericht vom ${datum(heute())}${p.auftraggeber ? `, Auftraggeber: ${p.auftraggeber}` : ''}`)), h('div', { class: 'leise' }, d.f ? `Fortschritt ${d.f.wert} %` : '')),
+      h('div', { style: 'display:flex;gap:28px;margin:10px 0 6px' }, h('div', {}, 'Einschätzung der Projektleitung ', ampel(p.ampel)), h('div', {}, 'Datenlage ', ampel(l.farbe))),
+      p.ampelGrund && h('p', {}, kurz(p.ampelGrund, 220)), l.abweichend && h('p', {}, h('strong', {}, 'Einschätzung und Datenlage weichen voneinander ab. '), l.ausloeser[0] ? `Wichtigster Grund in den Daten: ${kurz(l.ausloeser[0].text, 160)}.` : `Auslöser: ${l.teile.filter((t) => t.farbe === l.farbe).map((t) => t.name).join(', ')}.`),
+      p.kurzfassung && h('p', {}, kurz(p.kurzfassung, 420)),
+      h('table', {}, h('thead', {}, h('tr', {}, ['', 'Baseline', 'Erwartet', 'Abweichung', 'Toleranz', 'Stand'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, messzeilen(p, l).map((z) => h('tr', {}, z.map((x, i) => h('td', { class: 'zahl' }, i === 5 ? ampel(x) : x)))))),
+      h('div', { class: 'paar' }, abs('Erreicht', h('p', {}, kurz(p.erreicht, 300) || '–')), abs('Nächste Schritte', h('p', {}, kurz(p.naechstes, 300) || '–'))),
+      abs('Entscheidungsbedarf', d.en.zeige.length ? h('ul', {}, d.en.zeige.map((e) => h('li', {}, h('strong', {}, kurz(e.name, 110)), `, bis ${datum(e.faellig)}${e.owner ? `, ${kurz(e.owner, 40)}` : ''}${e.empfehlung ? `. Empfehlung: ${kurz(e.empfehlung, 90)}` : ''}`))) : h('p', {}, 'Keiner.'), d.en.rest),
+      h('div', { class: 'paar' }, abs('Meilensteine', h('ul', {}, d.ms.zeige.map((m) => h('li', {}, `${kurz(m.name, 60)}: ${datum(m.prognose)} (${vz(E.meilensteinStand(p, m, heute()).abw, 'Tage', 0)})`))), d.ms.rest), abs('Größte Risiken', d.ri.zeige.length ? h('ul', {}, d.ri.zeige.map(({ r }) => h('li', {}, `${kurz(r.name, 80)} (${r.wahrscheinlichkeit === null ? 'nicht bewertet' : `${zahl(r.wahrscheinlichkeit)} %, ${r.tage === null ? '–' : zahl(r.tage)} Tage, ${euro(r.euro)}`})`))) : h('p', {}, 'Keine erfasst.'), d.ri.rest),
+        abs('Kritische Abhängigkeiten', d.ab.zeige.length ? h('ul', {}, d.ab.zeige.map(({ a, s }) => h('li', {}, `${kurz(a.name, 60)}${a.gegenseite ? `, ${kurz(a.gegenseite, 40)}` : ''}: ${s.gruende.join(', ')}`))) : h('p', {}, 'Keine.'), d.ab.rest), abs('Offene Änderungsanträge', d.ae.zeige.length ? h('ul', {}, d.ae.zeige.map((a) => h('li', {}, `${kurz(a.name, 70)} (${vz(a.tage, 'Tage', 0)}, ${vz(a.euro, '€', 0)})`))) : h('p', {}, 'Keine.'), d.ae.rest)));
+  };
+  const berichtText = (p) => {
+    const d = berichtDaten(p), l = d.l, block = (t, a, r) => `${t}\n${a.length ? a.map((x) => `- ${x}`).join('\n') : '- keine'}${r ? `\n- und ${r} weitere` : ''}`;
+    return [`${p.name}: Statusbericht vom ${datum(heute())}`, `Einschätzung der Projektleitung: ${WORT[p.ampel]}${p.ampelGrund ? `. ${p.ampelGrund}` : ''}\nDatenlage: ${WORT[l.farbe]}${l.abweichend ? ' (weicht von der Einschätzung ab)' : ''}`, p.kurzfassung, messzeilen(p, l).map((z) => `${z[0]}: ${z[2]} erwartet, ${z[3]} gegen Baseline, Toleranz ${z[4]}, ${WORT[z[5]]}`).join('\n'), p.erreicht && `Erreicht\n${p.erreicht}`, p.naechstes && `Nächste Schritte\n${p.naechstes}`,
+      block('Entscheidungsbedarf', d.en.zeige.map((e) => `${e.name}, bis ${datum(e.faellig)}`), d.en.rest), block('Meilensteine', d.ms.zeige.map((m) => `${m.name}: ${datum(m.prognose)}`), d.ms.rest), block('Größte Risiken', d.ri.zeige.map((x) => x.r.name), d.ri.rest), block('Kritische Abhängigkeiten', d.ab.zeige.map((x) => `${x.a.name}: ${x.s.gruende.join(', ')}`), d.ab.rest)].filter(Boolean).join('\n\n');
+  };
+  const kopfFelder = (p, keys) => E.KOPF.filter((x) => keys.includes(x.key)).map((x) => eingabe(p, x, p));
+  const berichtTexte = (p) => {
+    const keys = ['kurzfassung', 'erreicht', 'naechstes'], raster = h('div', { class: 'raster' }, kopfFelder(p, keys));
+    const d = dialog('Berichtstexte', raster, h('div', { class: 'rechts' }, knopf('Abbrechen', () => d.close()), h('button', { class: 'knopf haupt', type: 'submit' }, 'Speichern')), { onsubmit: () => { d.close(); aendere(() => liesFormular(raster, E.KOPF.filter((x) => keys.includes(x.key)), p)); } });
+  };
+
+  /* ---------- Wochen-Check ---------- */
+  const wochenCheck = (p) => {
+    const namen = ['Arbeitspakete', 'Risiken und Offenes', 'Abhängigkeiten', 'Ampel', 'Bericht'], H = heute();
+    const feldIn = (s, x, k, art, label) => {
+      const id = `${s}-${x.id}-${k}`, v = x[k];
+      const anzeige = () => (x[k] === null ? '' : art === 'zahl' ? zahl(x[k], 6) : x[k]);
+      const lies = (el) => {
+        const wert = el.validity.badInput ? 'ungültig' : art === 'zahl' ? E.liesZahl(el.value) : art === 'datum' ? el.value || null : el.value;
+        if (wert === x[k]) return;
+        if (setze(s, x.id, { [k]: wert })) frischeZeile(s, x, el); else el.value = anzeige();
+      };
+      // Datumsfelder melden schon beim Tippen Zwischenstände, deshalb erst beim Verlassen übernehmen.
+      const a = { id, 'aria-label': `${label}, ${x.name}`, [art === 'datum' ? 'onblur' : 'onchange']: (e) => lies(e.target) };
+      if (art === 'wahl') return h('select', { ...a, value: v }, Object.entries(S[s].felder.find((f) => f.key === k).optionen).map(([o, t]) => h('option', { value: o }, t)));
+      return art === 'datum' ? h('input', { ...a, type: 'date', value: v ?? '' }) : h('input', { ...a, inputmode: 'decimal', value: v === null ? '' : zahl(v, 6) });
+    };
+    const frischeZeile = (s, x, el) => { const z = el.closest('tr'); z.lastElementChild.replaceChildren(ok(s, x)); const b = z.querySelector('[data-bewertung]'); if (b) b.replaceChildren(ampel(E.abhaengigkeitStand(p, x, H).farbe)); };
+    const ok = (s, x) => (x.bestaetigt === H ? h('span', { class: 'ampel gruen' }, h('i', { 'aria-hidden': 'true' }, '✓'), 'Heute geprüft') : knopf('Stimmt noch', (e) => { if (setze(s, x.id, {})) frischeZeile(s, x, e.target); }, 'klein', { id: `ok-${x.id}`, 'aria-label': `${x.name}: Stand stimmt noch` }));
+    const tab = (koepfe, zeilen) => h('div', { class: 'ortlich' }, h('table', {}, h('thead', {}, h('tr', {}, koepfe.map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, zeilen.map((z) => h('tr', {}, z.map((x) => h('td', {}, x)))))));
+    const leer = h('p', { class: 'leise' }, 'Nichts zu prüfen.');
+    const inhalt = [
+      () => { const a = p.arbeitspakete.filter((x) => x.fortschritt !== '100'), m = p.meilensteine.filter((x) => !x.ist);
+        return [feld('Stimmen Termine und Aufwand noch?', null, a.length ? tab(['Arbeitspaket', 'Ende', 'Fortschritt', ...(p.mitEuro ? ['Verbraucht €', 'Erwartet €'] : []), ...(p.mitPt ? ['Verbraucht PT', 'Erwartet PT'] : []), ''], a.map((x) => [ZELLE.name(x, 'arbeitspakete'), feldIn('arbeitspakete', x, 'endeP', 'datum', 'Ende'), feldIn('arbeitspakete', x, 'fortschritt', 'wahl', 'Fortschritt'), ...(p.mitEuro ? [feldIn('arbeitspakete', x, 'euroIst', 'zahl', 'Verbraucht Euro'), feldIn('arbeitspakete', x, 'euroErwartet', 'zahl', 'Erwartet Euro')] : []), ...(p.mitPt ? [feldIn('arbeitspakete', x, 'ptIst', 'zahl', 'Verbraucht Personentage'), feldIn('arbeitspakete', x, 'ptErwartet', 'zahl', 'Erwartet Personentage')] : []), ok('arbeitspakete', x)])) : leer),
+          feld('Halten die Meilensteine?', null, m.length ? tab(['Meilenstein', 'Baseline', 'Prognose', 'Erreicht am', ''], m.map((x) => [ZELLE.name(x, 'meilensteine'), datum(x.basis), feldIn('meilensteine', x, 'prognose', 'datum', 'Prognose'), feldIn('meilensteine', x, 'ist', 'datum', 'Erreicht am'), ok('meilensteine', x)])) : leer)]; },
+      () => { const l = E.aufmerksamkeit(p, H).filter((x) => S[x.sammlung]?.bereich === 'raid');
+        return [feld('Was ist fällig oder unklar?', [knopf('Risiko anlegen', () => bearbeite('risiken'), 'klein'), knopf('Offenen Punkt anlegen', () => bearbeite('aufgaben'), 'klein')], l.length ? listeNachGruppen(l) : leer, h('p', { class: 'leise', style: 'margin-top:16px' }, 'Frage an dich: Was ist seit letzter Woche neu, das uns treffen könnte?'))]; },
+      () => { const a = p.abhaengigkeiten.filter((x) => !E.abhaengigkeitStand(p, x, H).fertig);
+        return [feld('Hat die Gegenseite den Termin bestätigt?', null, a.length ? tab(['Lieferung', 'Gegenseite', 'Gebraucht bis', 'Voraussichtlich', 'Status', 'Bewertung', ''], a.map((x) => [ZELLE.name(x, 'abhaengigkeiten'), x.gegenseite || '–', datum(x.bedarf), feldIn('abhaengigkeiten', x, 'prognose', 'datum', 'Voraussichtlich'), feldIn('abhaengigkeiten', x, 'status', 'wahl', 'Status'), h('span', { 'data-bewertung': true }, ampel(E.abhaengigkeitStand(p, x, H).farbe)), ok('abhaengigkeiten', x)])) : leer)]; },
+      () => { const l = E.lage(p, H), box = h('div', { class: 'raster' }, kopfFelder(p, ['ampel', 'ampelGrund']));
+        return [feld('Wie schätzt du das Projekt ein?', null, h('p', {}, 'Die Daten sagen ', ampel(l.farbe), '.'), l.ausloeser.length > 0 && h('ul', {}, l.ausloeser.slice(0, 6).map((a) => h('li', {}, a.text))), box, h('div', { style: 'margin-top:14px' }, knopf('Ampel setzen', () => {
+          const e = liesFormular(box, E.KOPF.filter((x) => ['ampel', 'ampelGrund'].includes(x.key)), {});
+          if (!e.ampel) { zeigeFehler(box, { ampel: 'Bitte eine Farbe wählen.' }); return; }
+          if (e.ampel !== l.farbe && !e.ampelGrund.trim()) { zeigeFehler(box, { ampelGrund: 'Du weichst von den Daten ab. Bitte kurz begründen.' }); return; }
+          wocheSchritt = 4; aendere(() => Object.assign(p, e, { ampelDatum: H })); melde('Ampel gesetzt.');
+        }, 'haupt')))]; },
+      () => { const keys = ['kurzfassung', 'erreicht', 'naechstes'], box = h('div', { class: 'raster', onchange: () => { liesFormular(box, E.KOPF.filter((x) => keys.includes(x.key)), p); if (!speichere()) zeige(); } }, kopfFelder(p, keys));
+        return [feld('Was soll der Lenkungskreis wissen?', null, box, h('div', { style: 'margin-top:14px' }, knopf('Woche abschließen und Bericht öffnen', () => { wocheSchritt = 0; aendere(() => { liesFormular(box, E.KOPF.filter((x) => keys.includes(x.key)), p); E.schliesseWoche(p, H); }); location.hash = '#bericht'; melde('Wochenstand gespeichert.'); }, 'haupt')))]; },
+    ][wocheSchritt]();
+    return [h('div', { class: 'schritte' }, namen.map((n, i) => h('button', { type: 'button', id: `schritt-${i}`, 'aria-current': i === wocheSchritt ? 'step' : null, onclick: () => { wocheSchritt = i; zeige(); } }, `${i + 1}. ${n}`))), inhalt, wocheSchritt < 4 && knopf(`Weiter zu ${namen[wocheSchritt + 1]}`, () => { wocheSchritt++; zeige(); scrollTo(0, 0); }, 'haupt')];
+  };
+
+  /* ---------- Einstellungen ---------- */
+  const einstellungen = (p) => {
+    const keys = projektFelder.flatMap((x) => x[1]), felder = E.KOPF.filter((x) => keys.includes(x.key));
+    const form = h('div', {}, projektFelder.map(([t, k]) => [h('h3', { style: 'margin:18px 0 10px' }, t), h('div', { class: 'raster' }, kopfFelder(p, k))]));
+    return [feld('Projekt', null, form, h('div', { style: 'margin-top:18px;display:flex;gap:8px;flex-wrap:wrap' }, knopf('Einstellungen speichern', () => {
+      const e = liesFormular(form, felder, {}), f = pruefeKopf(e, felder); if (Object.keys(f).length) { zeigeFehler(form, f); return; }
+      aendere(() => Object.assign(p, e)); melde('Einstellungen gespeichert.');
+    }, 'haupt'), knopf(p.beispiel ? 'Beispielprojekt entfernen' : 'Projekt löschen', () => loescheProjekt(p), 'gefahr'))),
+    feld('Sicherung', null, h('p', {}, 'Deine Daten liegen nur in diesem Browser, unverschlüsselt. Beim Löschen der Browserdaten gehen sie verloren. Sichere sie deshalb regelmäßig, zum Beispiel in deinem Google Drive.'), h('p', { class: 'leise' }, `Letzte Sicherung: ${meta.sicherung ? new Date(meta.sicherung).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : 'noch keine'}`),
+      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, knopf('Alle Projekte sichern', () => sichere(), 'haupt'), knopf('Nur dieses Projekt sichern', () => sichere(p)), knopf('Sicherung importieren', importDialog)),
+      'showSaveFilePicker' in window && h('div', { style: 'margin-top:18px' }, h('h3', {}, 'Datei laufend mitschreiben'), h('p', {}, griff ? (griffBereit ? `Verbunden mit ${griff.name}.` : `${griff.name} ist bekannt, der Zugriff muss nach dem Neustart bestätigt werden.`) : 'Das Cockpit schreibt jede Änderung zusätzlich in eine Datei deiner Wahl. Liegt sie in einem synchronisierten Ordner, hast du sie auch in der Cloud.'), dateiStand && h('p', { class: 'fehler' }, dateiStand),
+        h('div', { style: 'display:flex;gap:8px' }, griff && !griffBereit && knopf('Verbindung erneuern', erneuereDatei, 'haupt'), knopf(griff ? 'Andere Datei wählen' : 'Datei verbinden', verbindeDatei), griff && knopf('Verbindung trennen', trenneDatei)))),
+    feld('Darstellung', null, h('div', { class: 'eingabe', style: 'max-width:280px' }, h('label', { for: 'modus' }, 'Farbmodus'), h('select', { id: 'modus', value: meta.modus, onchange: (e) => { meta.modus = e.target.value; speichereMeta(); zeige(); } }, h('option', { value: '' }, 'Wie im System'), h('option', { value: 'hell' }, 'Hell'), h('option', { value: 'dunkel' }, 'Dunkel'))))];
+  };
+  const loescheProjekt = async (p) => {
+    if (!p.beispiel && !await frage('Projekt löschen?', `„${p.name}“ wird mit allen Einträgen entfernt. Sichere es vorher, wenn du es noch brauchst.`, 'Projekt löschen')) return;
+    const i = projekte.indexOf(p); aendere(() => projekte.splice(i, 1));
+    melde(`„${p.name}“ entfernt.`, { name: 'Rückgängig', tun: () => { if (!projekte.some((x) => x.id === p.id)) { meta.aktiv = p.id; aendere(() => projekte.splice(Math.min(i, projekte.length), 0, p)); } } });
+  };
+
+  /* ---------- Seite ---------- */
+  const bereich = () => { const b = location.hash.slice(1); return Object.hasOwn(BEREICHE, b) ? b : 'lage'; };
+  const zeige = () => {
+    const app = document.getElementById('app'), fokus = document.activeElement?.id, p = aktiv(), b = bereich();
+    if (meta.modus) document.documentElement.dataset.modus = meta.modus; else delete document.documentElement.dataset.modus;
+    document.body.classList.toggle('druckbar', b === 'bericht');
+    if (gesperrt) {
+      app.replaceChildren(h('div', { class: 'start' }, h('h1', {}, 'Die gespeicherten Daten sind nicht lesbar'), h('p', {}, gesperrt.grund), h('p', {}, 'Nichts wurde verändert. Sichere zuerst den Rohstand, dann kannst du neu beginnen und eine Sicherung importieren.'), h('div', { style: 'display:flex;gap:8px' }, knopf('Rohstand sichern', () => lade(`pm-cockpit-rohstand-${heute()}.txt`, gesperrt.text, 'text/plain'), 'haupt'), knopf('Neu beginnen', async () => { if (await frage('Neu beginnen?', 'Der unlesbare Stand wird aus diesem Browser entfernt.', 'Neu beginnen')) { gesperrt = null; projekte = []; aendere(() => {}); } }))));
+      return;
+    }
+    if (!p) {
+      app.replaceChildren(h('div', { class: 'start' }, h('h1', {}, 'PM-Cockpit'), h('p', {}, 'Lege dein erstes Projekt an oder importiere eine Sicherung.'), speicherFehler && h('div', { class: 'hinweis schlimm' }, speicherFehler), h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, knopf('Projekt anlegen', neuesProjektDialog, 'haupt'), knopf('Sicherung importieren', importDialog), knopf('Beispiel ansehen', () => aendere(() => projekte.push(beispielProjekt(heute())))))));
+      return;
+    }
+    const anzahl = E.aufmerksamkeit(p, heute()).filter((x) => x.gruppe < 3).length;
+    const nav = (k, mehr = '') => h('a', { href: `#${k}`, class: mehr, 'aria-current': k === b ? 'page' : null }, BEREICHE[k][0], k === 'lage' && anzahl > 0 && h('span', { class: 'zahl', 'aria-label': `${anzahl} dringend` }, anzahl));
+    const alt = meta.sicherung ? Math.floor((Date.now() - Date.parse(meta.sicherung)) / 864e5) : null;
+    const mahnung = projekte.some((x) => !x.beispiel) && !griffBereit && (alt === null || alt > 7);
+    app.replaceChildren(h('div', { class: 'huelle' }, h('nav', { class: 'leiste', 'aria-label': 'Bereiche' }, h('div', { class: 'marke' }, 'PM-Cockpit'), ['lage', 'plan', 'raid', 'abhaengigkeiten', 'menschen', 'nutzen', 'bericht', 'woche'].map((k) => nav(k)), nav('hilfe', 'abstand'), nav('einstellungen')),
+      h('main', {}, h('div', { class: 'kopf' }, h('select', { id: 'projektwahl', 'aria-label': 'Projekt wählen', value: p.id, onchange: (e) => { meta.aktiv = e.target.value; wocheSchritt = 0; speichereMeta(); zeige(); } }, projekte.map((x) => h('option', { value: x.id }, x.name))), knopf('Neues Projekt', neuesProjektDialog), h('div', { class: 'rechts' }, p.beispiel && knopf('Beispiel entfernen', () => loescheProjekt(p)), b !== 'woche' && h('a', { class: 'knopf haupt', href: '#woche', style: 'text-decoration:none' }, 'Wochen-Check starten'))),
+        speicherFehler && h('div', { class: 'hinweis schlimm', role: 'alert' }, speicherFehler, knopf('Als Datei sichern', () => sichere(), 'klein'), knopf('Neu laden', () => location.reload(), 'klein')),
+        mahnung && h('div', { class: 'hinweis' }, alt === null ? 'Deine Projekte sind noch nicht gesichert.' : `Die letzte Sicherung ist ${alt} Tage alt.`, griff ? knopf('Verbindung erneuern', erneuereDatei, 'klein') : knopf('Jetzt sichern', () => sichere(), 'klein')),
+        h('h1', { style: 'margin-bottom:16px', class: b === 'bericht' ? 'nichtdruck' : '' }, BEREICHE[b][0]), BEREICHE[b][1](p))));
+    if (fokus) document.getElementById(fokus)?.focus();
+  };
+
+  ladeAlles();
+  if (letzterText === null && !speicherFehler) speichere();
+  addEventListener('hashchange', () => { zeige(); scrollTo(0, 0); });
+  // Änderungen aus einem zweiten Fenster übernehmen, solange hier nichts in Bearbeitung ist.
+  addEventListener('storage', (e) => { if (e.key === DATEN && e.newValue !== null && !document.querySelector('dialog[open]')) { ladeAlles(); zeige(); melde('Stand aus dem anderen Fenster übernommen.'); } });
+  let tag = heute();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && tag !== heute() && !document.querySelector('dialog[open]')) { tag = heute(); zeige(); } });
+  zeige();
+  if ('showSaveFilePicker' in window) db('readonly', (s) => s.get('datei')).then(async (g) => { if (!g) return; griff = g; try { griffBereit = await g.queryPermission({ mode: 'readwrite' }) === 'granted'; } catch { griffBereit = false; } if (bereich() === 'einstellungen' || !griffBereit) zeige(); }).catch(() => {});
+})();
+</script>
+</body>
+</html>
